@@ -10,7 +10,7 @@ export const sections = [
     items: [
       {
         n: 1, type: "activity",
-        question: "Find out from your teacher or parents what you would do in the following situations.\n\nWho will you call if ...\nâ€¢ you see fire\nâ€¢ you see someone getting hurt\nâ€¢ you see a wounded animal\nâ€¢ you see someone suspicious\nâ€¢ you find a lost child\nâ€¢ you get lost",
+        question: "Find out from your teacher or parents what you would do in the following situations.\n\nWho will you call if ...\n• you see fire\n• you see someone getting hurt\n• you see a wounded animal\n• you see someone suspicious\n• you find a lost child\n• you get lost",
         answer: [
           "*(Emergency numbers in India — always inform a trusted adult nearby as well; **112** is India's national all-in-one emergency number.)*",
           "- **you see fire:** Call the Fire Brigade (**101** or **112**) and alert adults immediately.",

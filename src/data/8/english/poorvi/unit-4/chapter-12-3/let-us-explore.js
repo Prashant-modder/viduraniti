@@ -8,7 +8,7 @@ items: [
 n: 1, type: "activity",
 reference: {
 title: "Facts on Fallowing",
-body: "Ã¢â‚¬Â¢ A fallow year refers to leaving the land without sowing for one, or several vegetative cycles.\nÃ¢â‚¬Â¢ This is done to allow the land to recover its nutrients and retain moisture. It also helps to avoid spreading of diseases and controlling pests.\nÃ¢â‚¬Â¢ The sustainable land management method has been applied for centuries, wherein a field is divided into two halvesÃ¢â‚¬â€one is planted with crops while the other remains unplanted. Then, the process is reversed in the following year."
+body: "• A fallow year refers to leaving the land without sowing for one, or several vegetative cycles.\n• This is done to allow the land to recover its nutrients and retain moisture. It also helps to avoid spreading of diseases and controlling pests.\n• The sustainable land management method has been applied for centuries, wherein a field is divided into two halves—one is planted with crops while the other remains unplanted. Then, the process is reversed in the following year."
 },
 question: "Reflect on how fallowing connects to the old woman's advice in 'Waiting for the Rain'.",
 answer: "(Reflection - sample.) Fallowing is the real-world farming science behind the old woman's gentle wisdom: giving soil periodic rest helps it rebuild natural nutrients, hold moisture, and break pest and disease cycles sustainably."
@@ -39,7 +39,7 @@ items: [
 {
 n: 1, type: "activity",
 question: "Discuss India's traditional meteorological knowledge with your classmates.",
-answer: "(Class discussion - sample.) Long before satellites, Indian scholars and farmers carefully tracked wind direction, cloud colour, bird and insect behaviour, and seasonal star patternsÃ¢â‚¬â€recording observations in texts such as Parashara Samhita and Meghmala to guide sowing and prepare for droughts or heavy rains."
+answer: "(Class discussion - sample.) Long before satellites, Indian scholars and farmers carefully tracked wind direction, cloud colour, bird and insect behaviour, and seasonal star patterns—recording observations in texts such as Parashara Samhita and Meghmala to guide sowing and prepare for droughts or heavy rains."
 }
 ]
 },

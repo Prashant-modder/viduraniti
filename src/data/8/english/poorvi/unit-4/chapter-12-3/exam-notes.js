@@ -8,8 +8,8 @@ items: [
 "One year, the monsoon fails to arrive. Days, weeks, and months pass; fields harden, crust, and crack, leaving farmers dejected.",
 "Practical by nature, Velu rejects consulting astrologers and visits the city weather office, where officials are equally puzzled despite favourable conditions.",
 "Tired and dusty on his walk home, Velu rests beneath a large tree beside a smiling old woman and bitterly laments that he is being punished despite working honestly.",
-"The wise old woman gently explains that Nature is a mother to humans, trees, water, and soil alikeÃ¢â‚¬â€just as people need rest, the ancient earth needs an occasional break from ceaseless cultivation.",
-"Understanding her wisdom, Velu walks home peacefullyÃ¢â‚¬â€just as a cool breeze, gathering dark clouds, and the first drops of fragrant rain arrive."
+"The wise old woman gently explains that Nature is a mother to humans, trees, water, and soil alike—just as people need rest, the ancient earth needs an occasional break from ceaseless cultivation.",
+"Understanding her wisdom, Velu walks home peacefully—just as a cool breeze, gathering dark clouds, and the first drops of fragrant rain arrive."
 ]
 },
 {
@@ -52,7 +52,7 @@ a: "She reminded him softly that the earth has worked for thousands of years and
 {
 marks: 5,
 q: "Explain how 'Waiting for the Rain' highlights sustainable farming and respect for nature.",
-a: "Through Velu's frustration during a drought and the old woman's calm wisdom, the story shows that soil is not an endless machineÃ¢â‚¬â€continuous year-round cultivation exhausts it. Allowing land to rest (fallowing) lets soil regain moisture and nutrients naturally, teaching farmers and readers alike to work in harmony with nature's rhythms."
+a: "Through Velu's frustration during a drought and the old woman's calm wisdom, the story shows that soil is not an endless machine—continuous year-round cultivation exhausts it. Allowing land to rest (fallowing) lets soil regain moisture and nutrients naturally, teaching farmers and readers alike to work in harmony with nature's rhythms."
 }
 ]
 }

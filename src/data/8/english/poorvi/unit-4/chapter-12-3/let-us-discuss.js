@@ -28,7 +28,7 @@ items: [
 {
 n: 1, type: "activity",
 question: "Do you think the old woman would help Velu? If yes, why? If no, why not?",
-answer: "(Prediction / class discussion - sample answer.) Yes, she can help VeluÃ¢â‚¬â€not by making it rain, but by comforting him with wisdom and helping him look at the dry spell with patience and understanding."
+answer: "(Prediction / class discussion - sample answer.) Yes, she can help Velu—not by making it rain, but by comforting him with wisdom and helping him look at the dry spell with patience and understanding."
 },
 {
 n: 2, type: "activity",

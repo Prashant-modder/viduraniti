@@ -19,7 +19,7 @@ items: [
 {
 n: 1, type: "activity",
 question: "How do you feel when it rains after a long time?",
-answer: "(Personal answer - sample.) I feel relieved, refreshed, and joyfulÃ¢â‚¬â€hearing raindrops drum on the roof and watching trees turn bright green again lifts everyone's spirits."
+answer: "(Personal answer - sample.) I feel relieved, refreshed, and joyful—hearing raindrops drum on the roof and watching trees turn bright green again lifts everyone's spirits."
 }
 ]
 },

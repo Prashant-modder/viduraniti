@@ -7,7 +7,7 @@ items: [
 {
 n: 1, type: "activity",
 reference: {
-title: "Pearl Millet (Bajra) Ã¢â‚¬â€ Pennisetum glaucum (L.) R. Br.",
+title: "Pearl Millet (Bajra) — Pennisetum glaucum (L.) R. Br.",
 body: "Common name: Bajra (Bajree, Sajje, Kambu, Sajja). Major cultivation areas: Rajasthan, Maharashtra, Gujarat, Uttar Pradesh, Haryana. Per 100 g: Energy 347 Kcal, Protein 10.9 g, Fat 5.43 g, Carbohydrate 61.8 g, Ca 27.4 mg, Fe 6.4 mg, Folic Acid 36.1 ug. Health benefits: reduces cholesterol, promotes bone & heart health, helps treat stomach ulcers, aids weight loss. Uses: Khichdi, Roti, Upma, Idli, Khakhra, Parathas. More info: eatrightindia.gov.in"
 },
 question: "1. Read the information on Pearl Millet given below. Use the link given below to know more about other kinds of millets.",
@@ -30,7 +30,7 @@ answer: "(Group project.) Collect 4-5 traditional dishes (e.g. Bajra Khichdi, Ra
 {
 label: "(iii)", type: "activity",
 question: "Create a recipe of your choice.",
-answer: "(Sample recipe Ã¢â‚¬â€ Vegetable Bajra Khichdi.) Soak 1 cup crushed bajra and 1/2 cup moong dal for 2 hours. Pressure-cook with chopped carrots, peas, turmeric, cumin, ginger, salt, and 4 cups water for 4 whistles. Serve hot with a spoon of ghee and curd."
+answer: "(Sample recipe — Vegetable Bajra Khichdi.) Soak 1 cup crushed bajra and 1/2 cup moong dal for 2 hours. Pressure-cook with chopped carrots, peas, turmeric, cumin, ginger, salt, and 4 cups water for 4 whistles. Serve hot with a spoon of ghee and curd."
 }
 ]
 }

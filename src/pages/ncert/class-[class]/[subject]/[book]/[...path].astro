@@ -193,7 +193,7 @@ else {
           )}
 
           {pt === 'textbook' && <TextbookPage data={resolveContent(pageMod, images)} />}
-          {pt === 'exam-notes' && <ExamNotesPage data={pageMod} />}
+          {pt === 'exam-notes' && <ExamNotesPage data={resolveContent(pageMod, images)} />}
           {pt === 'summary' && (
   <SummaryPage
     data={resolveContent(pageMod, images)}
