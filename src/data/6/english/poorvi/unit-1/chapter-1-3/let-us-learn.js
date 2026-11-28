@@ -3,7 +3,7 @@ export const meta = { title: "Let Us Learn", order: 4, tags: ["Solutions", "Gram
 export const sections = [
   {
     roman: "I",
-    instruction: "Study the highlighted words in the following lines: â€¢ I'm feeling so sleepy. â€¢ It's a thief. â€¢ They're awake. The highlighted words given in the above sentences have one letter missing in each. What are they? Share them with your teacher and classmates. (The missing letters are marked by an apostrophe (' ).) Now, write the full words with the missing letter.",
+    instruction: "Study the highlighted words in the following lines: • I'm feeling so sleepy. • It's a thief. • They're awake. The highlighted words given in the above sentences have one letter missing in each. What are they? Share them with your teacher and classmates. (The missing letters are marked by an apostrophe (' ).) Now, write the full words with the missing letter.",
     items: [
       {
         n: 1, type: "short",

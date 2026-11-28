@@ -7,11 +7,11 @@ items: [
 {
 n: 1, type: "activity",
 wordBox: ["hymn", "column", "autumn", "solemn", "womb", "tomb", "bomb", "climb", "comb"],
-question: "Ã¢â‚¬Â¢ In the words given below the letter 'n' is silent when it appears with 'm' at the end of the word: hymn, column, autumn, solemn. Now, say these words aloud.\nÃ¢â‚¬Â¢ In the words given below the letter 'b' is silent when it appears with 'm': womb, tomb, bomb, climb, comb. Now, say these words aloud.",
+question: "• In the words given below the letter 'n' is silent when it appears with 'm' at the end of the word: hymn, column, autumn, solemn. Now, say these words aloud.\n• In the words given below the letter 'b' is silent when it appears with 'm': womb, tomb, bomb, climb, comb. Now, say these words aloud.",
 answer: [
 "(Pronunciation practice.)",
-"- Silent 'n' after 'm': hymn (/hÃ‰Âªm/), column (/Ã‹Ë†kÃ‰â€™l.Ã‰â„¢m/), autumn (/Ã‹Ë†Ã‰â€Ã‹Â.tÃ‰â„¢m/), solemn (/Ã‹Ë†sÃ‰â€™l.Ã‰â„¢m/).",
-"- Silent 'b' after 'm': womb (/wuÃ‹Âm/), tomb (/tuÃ‹Âm/), bomb (/bÃ‰â€™m/), climb (/klaÃ‰Âªm/), comb (/kÃ‰â„¢ÃŠÅ m/)."
+"- Silent 'n' after 'm': hymn (/hɪm/), column (/ˈkɒl.əm/), autumn (/ˈɔː.təm/), solemn (/ˈsɒl.əm/).",
+"- Silent 'b' after 'm': womb (/wuːm/), tomb (/tuːm/), bomb (/bɒm/), climb (/klaɪm/), comb (/kəʊm/)."
 ]
 }
 ]
@@ -34,7 +34,7 @@ question: "Prepare a group presentation on a regional harvest dish covering: nam
 answer: [
 "(Group presentation - sample on Sakkarai Pongal.)",
 "Member 1: Good morning to all of you gathered here. Today we, Meera, Karthik, and Ananya, are here to tell you about Sakkarai Pongal, a traditional harvest dish of Tamil Nadu. We will start off with its name and ingredients, move on to how it is prepared and served, and finally share its ritual and our favourite memory.",
-"Member 2: Let's begin by introducing the dish. Sakkarai PongalÃ¢â‚¬â€similar to sweet khichdi or kheer in other parts of IndiaÃ¢â‚¬â€is made from freshly harvested raw rice, split moong dal, melted jaggery, milk, ghee, cardamom, cashews, and raisins. The rice and dal are cooked slowly in a decorated clay or brass pot until soft, then mixed with jaggery syrup and roasted dry fruits.",
+"Member 2: Let's begin by introducing the dish. Sakkarai Pongal—similar to sweet khichdi or kheer in other parts of India—is made from freshly harvested raw rice, split moong dal, melted jaggery, milk, ghee, cardamom, cashews, and raisins. The rice and dal are cooked slowly in a decorated clay or brass pot until soft, then mixed with jaggery syrup and roasted dry fruits.",
 "Member 3: Now I'll move on to its taste and ritual. Served warm on fresh green banana leaves, it tastes rich, sweet, and fragrant with cardamom and ghee. As the milk boils over the pot outdoors, everyone cheers 'Pongalo Pongal!' to welcome abundance. My favourite memory is waking up early with my grandparents to decorate the sugarcane stalks around the stove. In conclusion, harvest dishes remind us to thank farmers and nature. Thank you for listening!"
 ]
 }

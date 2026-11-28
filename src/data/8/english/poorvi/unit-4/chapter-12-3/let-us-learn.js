@@ -28,7 +28,7 @@ entries: [
 },
 {
 roman: "II",
-instruction: "The text uses words like 'piece,' 'weather,' 'son,' and 'rain'. These words are the same as other words that are spelt differentlyÃ¢â‚¬â€peace, whether, sun, and reign. Words that are pronounced the same as other words but differ in meaning or in spelling are called homophones. Now, complete the paragraph by filling in the correct option of homophones given in the brackets.",
+instruction: "The text uses words like 'piece,' 'weather,' 'son,' and 'rain'. These words are the same as other words that are spelt differently—peace, whether, sun, and reign. Words that are pronounced the same as other words but differ in meaning or in spelling are called homophones. Now, complete the paragraph by filling in the correct option of homophones given in the brackets.",
 items: [
 {
 n: 1, type: "blanks",

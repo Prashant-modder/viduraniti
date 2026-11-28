@@ -42,7 +42,7 @@ export const blocks = [
       {
         marks: 2,
         q: "Why does the poet divide the poem into Men's Voices, Women's Voices, and All Voices?",
-        a: "It shows that harvesting and thanksgiving involve the entire village communityÃ¢â‚¬â€men, women, and everyone unitedÃ¢â‚¬â€creating the musical effect of a joyful rural chorus."
+        a: "It shows that harvesting and thanksgiving involve the entire village community—men, women, and everyone united—creating the musical effect of a joyful rural chorus."
       },
       {
         marks: 3,
