@@ -10,7 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "fix:enc": "powershell -ExecutionPolicy Bypass -File scripts/fix-encoding.ps1"
+    "fix:enc": "powershell -ExecutionPolicy Bypass -File src/scripts/safe-io.ps1"
   },
   "dependencies": {
     "@dotlottie/player-component": "^2.7.12",
