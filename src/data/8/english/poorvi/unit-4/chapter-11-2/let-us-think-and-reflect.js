@@ -9,7 +9,7 @@ n: 1,
 passage: "We bring thee our songs and our garlands for tribute, The gold of our fields and the gold of our fruit; O giver of mellowing radiance, we hail thee, We praise thee, O Surya, with cymbal and flute.",
 parts: [
 {
-label: "(i)", type: "mcq",
+label: "i", type: "mcq",
 question: "What does the act of bringing songs and garlands as tribute suggest about the people's relationship with the divine?",
 options: [
 "A. They fear the gods and wish to calm them in any way possible.",
@@ -20,17 +20,17 @@ options: [
 answer: "B. They have a deep sense of reverence and gratitude towards the divine."
 },
 {
-label: "(ii)", type: "fill",
+label: "ii", type: "fill",
 question: "Complete the following sentence suitably.\n\nThe word 'gold' in the phrases 'the gold of our fields' and 'the gold of our fruit' symbolises ______.",
 answer: "...the richness, abundance, and prosperity of the ripe harvest (golden grains and fruits)."
 },
 {
-label: "(iii)", type: "short",
+label: "iii", type: "short",
 question: "How does the description 'O giver of mellowing radiance' help us understand Surya's role in the harvest?",
 answer: "It shows that Surya's gentle, warm sunlight ripens and matures the grain and fruit, making the harvest sweet, golden, and ready to gather."
 },
 {
-label: "(iv)", type: "fill",
+label: "iv", type: "fill",
 question: "Fill in the blank by selecting the correct option from those given in the brackets.\n\nThe use of cymbal and flute signifies ______. (joy and celebration/meditation and worship)",
 answer: "joy and celebration"
 }
@@ -41,7 +41,7 @@ n: 2,
 passage: "All Voices: Lord of the Universe, Lord of our being, Father eternal, ineffable Om! Thou art the Seed and the Scythe of our harvests, Thou art our Hands and our Heart and our Home.",
 parts: [
 {
-label: "(i)", type: "mcq",
+label: "i", type: "mcq",
 question: "In the phrase 'Lord of our being,' what does the word 'being' most likely refer to?",
 options: [
 "A. Our physical body",
@@ -52,17 +52,17 @@ options: [
 answer: "B. Our entire existence"
 },
 {
-label: "(ii)", type: "short",
+label: "ii", type: "short",
 question: "Identify whether the following statement is true or false.\n\nThe imagery of 'the Seed and the Scythe' symbolises the divine's role as both the beginning (creation) and the end (harvest) of the agricultural cycle.",
 answer: "True."
 },
 {
-label: "(iii)", type: "short",
+label: "iii", type: "short",
 question: "Identify the phrases from the extract that mean the following:\nA. The divine as a timeless, everlasting presence\nB. Beyond human comprehension or description",
 answer: "- A. Father eternal\n- B. ineffable Om"
 },
 {
-label: "(iv)", type: "short",
+label: "iv", type: "short",
 question: "How do we know that these lines from the extract are spoken as a chorus?",
 answer: "The stanza begins with the heading 'All Voices:' and uses collective plural pronouns like 'our', showing that all the men and women sing these lines together in unison."
 }

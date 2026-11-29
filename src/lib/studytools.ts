@@ -25,8 +25,32 @@ const flag = (name: string, on: boolean) => (on ? html.setAttribute(name, '') : 
 
 // ---------- Zen mode (not saved) ----------
 let zenBtn: HTMLButtonElement | null = null;
+let wakeLock: WakeLockSentinel | null = null;
+
+async function setWakeLock(on: boolean) {
+  if (!('wakeLock' in navigator)) return; // Fallback safely if browser doesn't support it
+  try {
+    if (on && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch {}
+}
+
+// Re-acquire the wake lock if the user switches tabs and comes back while Zen mode is still on
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && html.hasAttribute('data-zen')) {
+    setWakeLock(true);
+  }
+});
+
 function zen(on: boolean) {
   flag('data-zen', on);
+  setWakeLock(on);
+
   if (on && !zenBtn) {
     zenBtn = document.createElement('button');
     zenBtn.type = 'button';
