@@ -1,0 +1,220 @@
+---
+// Right-side study taskbar.
+// Desktop: icon rail on the right edge. Setting "railMode": always visible, or collapsed (slides in on hover / tap).
+// Mobile: floating button bottom right that opens the same tools; on solutions pages the Answer mode bar moves in here.
+// Tools register through @/lib/taskbar. NOTE: no <nav> tag here, global.css styles every <nav> as the top bar.
+---
+
+<aside class="tb" id="vn-tb" data-mode="always" aria-label="Study tools">
+  <button class="tb-handle" id="tb-handle" type="button" aria-label="Show tools"></button>
+  <div class="tb-modes" id="tb-modes" hidden></div>
+  <div class="tb-rail" id="tb-rail"></div>
+</aside>
+
+<section class="tb-panel" id="tb-panel" hidden aria-label="Tool panel">
+  <div class="tb-panel-head">
+    <span id="tb-panel-title"></span>
+    <button type="button" id="tb-panel-close" aria-label="Close panel">✕</button>
+  </div>
+  <div class="tb-panel-body" id="tb-panel-body"></div>
+</section>
+
+<button class="tb-fab" id="tb-fab" type="button" aria-label="Open tools" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="17" r="2" fill="currentColor"/></svg>
+</button>
+
+<script>
+  import { getSettings, setSettings, listTools, isActive, setToolActive, registerTool } from '@/lib/taskbar';
+  import type { Tool } from '@/lib/taskbar';
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const tb = $('vn-tb'), rail = $('tb-rail'), modes = $('tb-modes'), panel = $('tb-panel');
+  const panelTitle = $('tb-panel-title'), panelBody = $('tb-panel-body'), fab = $('tb-fab');
+  const mobile = window.matchMedia('(max-width: 768px)');
+  let openId: string | null = null;
+
+  const onSolutions = () => !!document.querySelector('.solutions-body');
+  const syncFab = () => fab.setAttribute('aria-expanded', String(tb.classList.contains('open')));
+
+  function closePanel() {
+    openId = null;
+    panel.hidden = true;
+    panelBody.innerHTML = '';
+    tb.classList.remove('panel-open');
+  }
+
+  function openPanel(t: Tool) {
+    openId = t.id;
+    panelTitle.textContent = t.label;
+    panelBody.innerHTML = '';
+    t.panel!(panelBody);
+    panel.hidden = false;
+    tb.classList.add('panel-open');
+  }
+
+  function render() {
+    rail.innerHTML = '';
+    for (const t of listTools()) {
+      if (t.scope === 'solutions' && !onSolutions()) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tb-btn';
+      b.title = t.label;
+      b.setAttribute('aria-label', t.label);
+      b.innerHTML = `${t.icon}<span class="tb-lbl">${t.label}</span>`;
+      const pressed = t.toggle && isActive(t.id);
+      if (t.toggle) b.setAttribute('aria-pressed', String(!!pressed));
+      if (pressed || openId === t.id) b.classList.add('on');
+      b.onclick = () => {
+        if (t.toggle) {
+          const on = !isActive(t.id);
+          setToolActive(t.id, on);
+          t.onClick?.(on);
+        } else {
+          t.onClick?.(false);
+        }
+        if (t.panel) (openId === t.id ? closePanel() : openPanel(t));
+        render();
+      };
+      rail.appendChild(b);
+    }
+  }
+
+  // Mobile: mirror the page's Answer mode bar (hidden on mobile by CSS) so it lives in the taskbar.
+  function renderModes() {
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.mode-bar .mode-tab')];
+    if (!tabs.length) { modes.hidden = true; return; }
+    modes.hidden = false;
+    modes.innerHTML = '<div class="tb-modes-label">Answer mode</div><div class="tb-seg"></div>';
+    const seg = modes.querySelector('.tb-seg')!;
+    for (const src of tabs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = src.textContent;
+      b.disabled = src.disabled;
+      b.title = src.title;
+      b.classList.toggle('on', src.classList.contains('active'));
+      b.onclick = () => { src.click(); renderModes(); };
+      seg.appendChild(b);
+    }
+    const lock = document.querySelector('.mode-bar .mode-lock');
+    if (lock) {
+      const n = document.createElement('div');
+      n.className = 'tb-note';
+      n.innerHTML = lock.innerHTML;
+      modes.appendChild(n);
+    }
+  }
+
+  function applySettings() {
+    const s = getSettings();
+    tb.dataset.mode = s.railMode;
+    document.body.classList.toggle('rail-pad', s.railMode === 'always');
+  }
+
+  // Built-in tool: taskbar settings.
+  registerTool({
+    id: 'settings',
+    label: 'Settings',
+    order: 99,
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    panel: (el) => {
+      const s = getSettings();
+      el.innerHTML =
+        '<fieldset class="tb-set"><legend>Taskbar</legend>' +
+        '<label><input type="radio" name="tb-rail" value="always"> Always visible</label>' +
+        '<label><input type="radio" name="tb-rail" value="collapsed"> Collapsed (show on hover or tap)</label>' +
+        '</fieldset>';
+      el.querySelectorAll<HTMLInputElement>('input[name="tb-rail"]').forEach((i) => {
+        i.checked = i.value === s.railMode;
+        i.onchange = () => setSettings({ railMode: i.value as 'always' | 'collapsed' });
+      });
+    },
+  });
+
+  $('tb-handle').onclick = () => tb.classList.toggle('open');
+  fab.onclick = () => {
+    if (openId) { closePanel(); tb.classList.add('open'); }
+    else tb.classList.toggle('open');
+    syncFab();
+  };
+  $('tb-panel-close').onclick = () => { closePanel(); render(); };
+
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as Node;
+    if (tb.contains(t) || panel.contains(t) || fab.contains(t)) return;
+    tb.classList.remove('open');
+    if (mobile.matches && openId) { closePanel(); render(); }
+    syncFab();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    tb.classList.remove('open');
+    if (openId) { closePanel(); render(); }
+    syncFab();
+  });
+
+  window.addEventListener('vn:tools', render);
+  window.addEventListener('vn:settings', applySettings);
+
+  applySettings();
+  render();
+  renderModes();
+</script>
+
+<style is:global>
+  /* Rail (desktop) */
+  .tb { position: fixed; top: 52px; right: 0; bottom: 0; width: 48px; z-index: 90; display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; background: var(--bg); border-left: 1px solid var(--border); font-family: var(--font-ui); transition: transform .2s ease; }
+  .tb-rail { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+  .tb-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-muted); cursor: pointer; font-family: var(--font-ui); transition: background .15s, color .15s, border-color .15s; }
+  .tb-btn:hover { background: var(--surface); color: var(--ink); }
+  .tb-btn.on { background: var(--saffron-light); color: var(--saffron); border-color: var(--tag-border); }
+  .tb-btn:focus-visible, .tb-handle:focus-visible, .tb-fab:focus-visible, .tb-panel-head button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
+  .tb-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .tb-lbl { display: none; }
+  .tb-handle { display: none; position: absolute; top: 0; bottom: 0; left: 0; width: 10px; padding: 0; border: 0; background: var(--surface); cursor: pointer; }
+  .tb-handle::after { content: ''; position: absolute; top: 50%; left: 3px; width: 3px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--ink-faint); }
+  .tb-modes, .tb-fab { display: none; }
+
+  /* Side panel */
+  .tb-panel { position: fixed; top: 60px; right: 64px; width: 300px; max-height: calc(100vh - 72px); overflow-y: auto; z-index: 95; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-family: var(--font-ui); color: var(--ink); }
+  .tb-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+  .tb-panel-head button { background: none; border: 0; color: var(--ink-muted); cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 4px; }
+  .tb-panel-head button:hover { color: var(--ink); background: var(--bg); }
+  .tb-panel-body { padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+  .tb-set { border: 0; display: flex; flex-direction: column; gap: 8px; }
+  .tb-set legend { font-size: 12px; color: var(--ink-muted); margin-bottom: 6px; }
+  .tb-set label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .tb-set input { accent-color: var(--saffron); }
+
+  /* Desktop */
+  @media (min-width: 769px) {
+    body.rail-pad { padding-right: 48px; }
+    .tb[data-mode="collapsed"] { width: 56px; padding-left: 14px; }
+    .tb[data-mode="collapsed"] .tb-handle { display: block; }
+    .tb[data-mode="collapsed"]:not(.open):not(:hover) { transform: translateX(calc(100% - 10px)); }
+  }
+
+  /* Mobile: floating button + popup; answer mode bar moves into the popup */
+  @media (max-width: 768px) {
+    .mode-bar { display: none !important; }
+    .tb { top: auto; right: 16px; bottom: 72px; width: 232px; max-height: calc(100vh - 140px); display: none; padding: 8px; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+    .tb.open:not(.panel-open) { display: flex; }
+    .tb-btn { width: 100%; height: 40px; justify-content: flex-start; gap: 10px; padding: 0 10px; font-size: 14px; }
+    .tb-lbl { display: inline; }
+    .tb-modes:not([hidden]) { display: flex; flex-direction: column; gap: 6px; padding: 4px 4px 10px; border-bottom: 1px solid var(--border); }
+    .tb-modes-label { font-size: 12px; color: var(--ink-muted); }
+    .tb-seg { display: flex; gap: 4px; background: var(--bg); border-radius: 8px; padding: 3px; }
+    .tb-seg button { flex: 1; font-family: var(--font-ui); font-size: 13px; font-weight: 500; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--ink-muted); cursor: pointer; }
+    .tb-seg button.on { background: var(--mode-tab-active); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+    .tb-seg button:disabled { opacity: .4; cursor: not-allowed; }
+    .tb-note { font-size: 11px; color: var(--ink-muted); line-height: 1.4; }
+    .tb-note a { color: var(--saffron); text-decoration: none; font-weight: 500; }
+    .tb-fab { display: flex; align-items: center; justify-content: center; position: fixed; right: 16px; bottom: 16px; width: 48px; height: 48px; z-index: 95; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: var(--indigo); color: #fff; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+    .tb-fab svg { width: 22px; height: 22px; }
+    .tb-panel { top: auto; right: 16px; bottom: 72px; width: min(92vw, 320px); max-height: calc(100vh - 140px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) { .tb { transition: none; } }
+</style>
