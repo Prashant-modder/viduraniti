@@ -24,6 +24,9 @@ import { renderInline } from '@/lib/md';
                                         (also used for "fill the missing letters" grids); no `answer` needed
   Any type may also carry `figure` (shown with the question) and `answerFigure` (shown in the answer): { svg | src, alt, caption? }
   If `type` is omitted: options present -> mcq, otherwise short.
+
+  Display: by default the question's printed apparatus is hidden and only the answer shows; the taskbar's "Show full question" tool reveals it.
+  Copy: `.answer-text` carries `data-md`, the answer as Markdown (LaTeX kept), used by the copy button.
 */
 interface FigureData { svg?: string; src?: string; alt: string; caption?: string }
 type Cell = string | { text: string; rowspan?: number; colspan?: number };
@@ -71,6 +74,27 @@ const listAnswer = asStrings(answer);
 const orderAnswer = Array.isArray(answer) ? (answer as unknown[]).map(Number) : [];
 const checkedSet = new Set(t === 'checklist' && Array.isArray(answer) ? (answer as unknown[]).map(Number) : []);
 const tableAnswer = t === 'table' && Array.isArray(answer) ? (answer as unknown as Cell[][]) : [];
+
+// The answer as Markdown, for the copy button.
+const cellStr = (s: unknown) => {
+  const val = typeof s === 'object' && s !== null && 'text' in s ? (s as any).text : String(s ?? '');
+  return val.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+};
+const rightOf = (l: string) => right[String(l).trim().toUpperCase().charCodeAt(0) - 65] ?? '';
+const gridMd = (head: string[], body: (string | { text: string })[][]) =>
+  [
+    `| ${head.map(cellStr).join(' | ')} |`,
+    `| ${head.map(() => '---').join(' | ')} |`,
+    ...body.map((r) => `| ${r.map(cellStr).join(' | ')} |`),
+  ].join('\n');
+
+const answerMd = !hasAnswer ? ''
+  : t === 'blanks' ? listAnswer.map((a, i) => `${i + 1}. ${a}`).join('\n')
+  : t === 'match' ? gridMd(['Column 1', 'Column 2'], left.map((l, i) => [l, `${String(listAnswer[i] ?? '').toUpperCase()}. ${rightOf(listAnswer[i] ?? '')}`]))
+  : t === 'order' ? orderAnswer.map((n, i) => `${i + 1}. ${items[n - 1] ?? ''}`).join('\n')
+  : t === 'checklist' ? items.map((item, idx) => `${checkedSet.has(idx + 1) ? '[x]' : '[ ]'} ${idx + 1}. ${item}`).join('\n')
+  : t === 'table' ? gridMd(columns, tableAnswer)
+  : textAnswer;
 ---
 
 <div class="qa">
@@ -108,7 +132,7 @@ const tableAnswer = t === 'table' && Array.isArray(answer) ? (answer as unknown 
   {isCrossword && <Crossword mode="prompt" grid={grid!} given={given} entries={entries} />}
 
   <div class="answer-label">{isActivity ? 'Sample answer' : 'Answer'}</div>
-  <div class="answer-text">
+  <div class="answer-text" data-md={answerMd}>
     {!hasAnswer ? (
       <p class="pending">Answer coming soon.</p>
     ) : isCrossword ? (
@@ -141,7 +165,7 @@ const tableAnswer = t === 'table' && Array.isArray(answer) ? (answer as unknown 
 
   <div class="answer-actions">
     <button class="btn-refresh" type="button" disabled><span>↻</span> Rephrase</button>
-    <button class="btn-copy" type="button" data-copy title="Copy answer">⎘</button>
+    <button class="btn-copy" type="button" data-copy title="Copy answer as Markdown">⎘</button>
     <span class="api-nudge">Add a <a href="/settings">Gemini API key</a> to rephrase</span>
   </div>
 </div>
@@ -162,14 +186,14 @@ const tableAnswer = t === 'table' && Array.isArray(answer) ? (answer as unknown 
   .example{max-width:68ch;margin:0 0 14px 19px;font-size:15px;color:var(--ink-muted)}
   .example b{font-family:var(--font-ui);font-size:13px;color:var(--ink)}
 
-  .answer-label{font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
-  .answer-label::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+  .answer-label{font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--ans);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+  .answer-label::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ans);display:inline-block}
   .answer-text :global(p){margin-bottom:12px;max-width:68ch}
   .answer-text :global(p:last-child){margin-bottom:0}
   .pending{color:var(--ink-faint);font-style:italic}
   .blank-answers{max-width:68ch;margin:0 0 0 22px;font-size:16px;line-height:1.6}
   .blank-answers li{margin-bottom:4px;padding-left:4px}
-  .blank-answers li::marker{color:var(--green);font-family:var(--font-ui);font-weight:600}
+  .blank-answers li::marker{color:var(--ans);font-family:var(--font-ui);font-weight:600}
 
   .answer-actions{display:flex;align-items:center;gap:8px;margin-top:16px}
   .btn-refresh{font-family:var(--font-ui);font-size:12px;font-weight:500;background:none;border:1px solid var(--border);border-radius:6px;padding:5px 12px;color:var(--ink-muted);display:flex;align-items:center;gap:6px}
