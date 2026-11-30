@@ -120,7 +120,7 @@ const answerMd = !hasAnswer ? ''
   {t === 'match' && (
     <Match mode="prompt" left={left} right={right} leftHead={leftHead} rightHead={rightHead} leftLabels={leftLabels} rightLabels={rightLabels} />
   )}
-  {t === 'order' && <Order mode="prompt" items={items} />}
+  {t === 'order' && <Order mode="prompt" items={items} given={given} />}
   {t === 'checklist' && (
     <ul class="q-checklist">
       {items.map((item, idx) => (

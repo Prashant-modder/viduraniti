@@ -8,14 +8,16 @@ interface Props {
   mode: 'prompt' | 'answer';
   items: string[];
   answer?: number[];
+  given?: { n: number; mark: string }[];
 }
-const { mode, items, answer = [] } = Astro.props;
+const { mode, items, answer = [], given = [] } = Astro.props;
+const markOf = (i: number) => given.find((g) => g.n === i + 1)?.mark;
 const ordered = answer.map((n) => ({ n: Number(n), text: items[Number(n) - 1] ?? '' }));
 ---
 
 {mode === 'prompt' ? (
   <ol class="order-prompt">
-    {items.map((t) => <li set:html={renderInline(t)} />)}
+    {items.map((t, i) => <li><span set:html={renderInline(t)} />{markOf(i) && <span class="given">{markOf(i)}</span>}</li>)}
   </ol>
 ) : (
   <ol class="order-answer">

@@ -1,0 +1,1 @@
+export const meta = { title: "Story", status: "draft", description: "A 2D animated retelling of how Tenali Rama used a yawn to end the quarrel between King Krishnadeva Raya and Queen Thirumalambal." };
