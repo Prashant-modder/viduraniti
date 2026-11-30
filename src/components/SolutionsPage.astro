@@ -35,6 +35,7 @@ interface Q {
   figure?: FigureData;        // image or SVG shown with the question
   answerFigure?: FigureData;  // image or SVG shown in the answer
   answer?: Answer;
+  given?: { n: number; mark: string }[];   // order: events printed as already placed
 }
 interface Part extends Q { label: string }
 interface Item extends Q {
@@ -44,7 +45,7 @@ interface Item extends Q {
   parts?: Part[];                                // when present, the item-level question fields are ignored
 }
 // `roman` may be "" for a block that has no printed numeral.
-interface Section { roman: string; instruction: string; items: Item[] }
+interface Section { roman: string; instruction: string; reference?: { title: string; body: string }; items: Item[] }
 interface NavLink { label: string; href: string }
 interface Props {
   title: string;
@@ -117,6 +118,9 @@ const qProps = (q: Q, dropWordBox = false) => ({
         <span class="sec-instruction">{s.instruction}</span>
       </div>
 
+      {s.reference && (
+        <details class="reference"><summary>{s.reference.title}</summary><div class="ref-body"><Prose md={s.reference.body} /></div></details>
+      )}
       {s.items.map((it) => (
         <div class="question-block" id={`s${s.roman || `x${si + 1}`}-q${it.n}`}>
           <div class="q-number">Question {it.n}</div>
