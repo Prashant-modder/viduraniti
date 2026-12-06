@@ -33,17 +33,17 @@ async function readError(r: Response): Promise<ElevenError> {
   return new ElevenError(msg || `ElevenLabs error ${r.status}.`, r.status);
 }
 
-export interface Voice { id: string; name: string; note: string }
+export interface Voice { id: string; name: string; note: string; accent: string; gender: string }
 
 export async function listVoices(key: string): Promise<Voice[]> {
   const r = await fetch(`${API}/voices`, { headers: { 'xi-api-key': key } });
   if (!r.ok) throw await readError(r);
   const j = await r.json();
-  return (j.voices ?? []).map((v: any) => ({
-    id: String(v.voice_id),
-    name: String(v.name),
-    note: [v.labels?.accent, v.labels?.gender].filter(Boolean).join(', '),
-  }));
+  return (j.voices ?? []).map((v: any): Voice => {
+    const accent = String(v.labels?.accent ?? '').toLowerCase();
+    const gender = String(v.labels?.gender ?? '').toLowerCase();
+    return { id: String(v.voice_id), name: String(v.name), accent, gender, note: [accent, gender].filter(Boolean).join(', ') };
+  });
 }
 
 // Best quality first; falls back if the plan does not allow the format.

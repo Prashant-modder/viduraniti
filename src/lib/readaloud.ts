@@ -1,19 +1,37 @@
 // Read-aloud repeat. Imported by Taskbar.astro (client only).
 // Reads the visible page text one sentence at a time, or half a sentence when the sentence is long
 // (split at a comma, semicolon, dash or a word like "and" / "which", never mid-phrase and never by word count).
-// Each part repeats n times (for memorising). Section numerals (IV becomes "Section 4") and "Question 1" are parts
-// of their own, and the end of every block (heading, list item, table cell) ends a part.
-// Pauses scale with where the part ends. Voice: the clearest installed English voice is picked by default.
+// Each part repeats n times (for memorising). Section numerals and Roman numerals are read as words, "Question 1" is a
+// part of its own, and the end of every block (heading, list item, table cell) ends a part.
+// Pauses scale with where the part ends.
+// Voice engine: the device's own voices (the 2 clearest are shown by default), or ElevenLabs natural voices with the
+// student's own key (src/lib/eleven.ts). ElevenLabs audio is fetched once per part and reused for the repeats.
 // After the repeats it waits: say "continue" (browser speech recognition), press Next, or turn on auto-continue.
 import { registerTool } from '@/lib/taskbar';
 import { h, field, check, button, load, save } from '@/lib/dom';
+import { keyStore, listVoices, speechUrl, ElevenError, MODELS, DEFAULT_MODEL, FALLBACK_VOICE, KEY_URL } from '@/lib/eleven';
+import type { Voice } from '@/lib/eleven';
 
 type ModeKey = 'smart' | 'sentence' | 'clause';
-interface Cfg { repeat: number; voice: string; rate: number; tables: boolean; scroll: boolean; auto: boolean; size: ModeKey; pause: number; allVoices: boolean }
+interface Cfg {
+  repeat: number; voice: string; rate: number; tables: boolean; scroll: boolean; auto: boolean;
+  size: ModeKey; pause: number; allVoices: boolean;
+  engine: 'device' | 'eleven'; elVoice: string; elModel: string; elCustom: string; elAccent: string; elFallback: boolean;
+  voiceCmd: boolean; fixes: string;
+}
+// Pronunciation fixes, one per line: "word = how it should sound". Applied to what is spoken, not to what is shown.
+// Starter list: adjust or clear it. Respelling is a guess, so test and edit what sounds wrong.
+const STARTER_FIXES = ['Uttar Pradesh = Oottar Pradaysh', 'Pradesh = Pradaysh', 'Rajasthan = Raajasthaan', 'Mahatma = Mahaatma', 'Gandhi = Gaandhee', 'Himachal = Himaachal'].join('\n');
 const CKEY = 'vn-ra';
-const cfg = load<Cfg>(CKEY, { repeat: 3, voice: '', rate: 0.85, tables: false, scroll: true, auto: false, size: 'smart', pause: 1, allVoices: false });
+const cfg = load<Cfg>(CKEY, {
+  repeat: 3, voice: '', rate: 0.85, tables: false, scroll: true, auto: false, size: 'smart', pause: 1, allVoices: false,
+  engine: 'device', elVoice: FALLBACK_VOICE.id, elModel: DEFAULT_MODEL, elCustom: '', elAccent: 'all', elFallback: false,
+  voiceCmd: true, fixes: STARTER_FIXES,
+});
 if (!['smart', 'sentence', 'clause'].includes(cfg.size)) cfg.size = 'smart';
 if (!(cfg.pause > 0)) cfg.pause = 1;
+if (cfg.engine !== 'eleven') cfg.engine = 'device';
+if (!MODELS.some(([id]) => id === cfg.elModel)) cfg.elModel = DEFAULT_MODEL;
 // A sentence longer than this many words is split into halves (smart), or always into clauses (clause).
 const LIMIT: Record<ModeKey, number> = { smart: 14, sentence: Infinity, clause: 8 };
 
@@ -33,6 +51,28 @@ const speakable = (w: string) => {
   if (SAY[k] !== undefined) return SAY[k];
   return w.replace(/[*_`#]/g, '').replace(/°C/g, ' degrees Celsius').replace(/°F/g, ' degrees Fahrenheit').replace(/°/g, ' degrees').replace(/%/g, ' percent');
 };
+
+// Respell names and words the voice gets wrong. Longest entries first so "Uttar Pradesh" wins over "Pradesh".
+let fixCache: { src: string; list: [RegExp, string][] } = { src: '\u0000', list: [] };
+function applyFixes(text: string): string {
+  if (fixCache.src !== cfg.fixes) {
+    const list: [RegExp, string][] = [];
+    for (const line of cfg.fixes.split('\n')) {
+      const i = line.indexOf('=');
+      if (i < 1) continue;
+      const from = line.slice(0, i).trim();
+      const to = line.slice(i + 1).trim();
+      if (!from || !to) continue;
+      const esc = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      try { list.push([new RegExp(`(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])`, 'giu'), to]); } catch {}
+    }
+    list.sort((a, b) => b[0].source.length - a[0].source.length);
+    fixCache = { src: cfg.fixes, list };
+  }
+  let out = text;
+  for (const [re, to] of fixCache.list) out = out.replace(re, to);
+  return out;
+}
 
 // ---------- Roman numerals ----------
 // Spoken as words, never as letters: "IV" -> "four", "(iii)" -> "three", "Class VIII" -> "Class eight", "Henry V" -> "Henry the fifth".
@@ -166,6 +206,17 @@ const chunkOf = (tokIndex: number) => {
   return c;
 };
 
+// What is spoken for part i (and its last token, which decides the pause).
+function partText(i: number): { text: string; last: Tok } | null {
+  if (i < 0 || i >= starts.length) return null;
+  const chunk = tokens.slice(starts[i], starts[i + 1] ?? tokens.length);
+  if (!chunk.length) return null;
+  const last = chunk[chunk.length - 1];
+  let text = chunk.map((t) => t.spoken).filter(Boolean).join(' ');
+  if (last.hard && !/[.!?,;:]["')\]”’]*$/.test(text)) text += '.'; // falling tone at the end of a heading or label
+  return { text: applyFixes(text), last };
+}
+
 // ---------- highlight + auto-scroll ----------
 const rangeOf = (t: Tok) => {
   const r = document.createRange();
@@ -198,7 +249,7 @@ function clearMark() {
   fallback = null;
 }
 
-// ---------- voices ----------
+// ---------- device voices ----------
 // Neural / online / Google voices are much clearer than the old built-in ones, so they rank first.
 const quality = (v: SpeechSynthesisVoice) => {
   const n = v.name;
@@ -226,11 +277,13 @@ let gen = 0;
 let status = 'Press Play to read from the top of the screen.';
 let rec: any = null;
 let micNote = '';
+let elNote = '';
+let via = ''; // which engine is actually speaking right now
 let ui: { box: HTMLElement; status: HTMLElement; play: HTMLButtonElement; voice: HTMLSelectElement } | null = null;
 
 function refresh() {
   if (!ui || !ui.box.isConnected) return;
-  ui.status.textContent = status + (micNote ? ` ${micNote}` : '');
+  ui.status.textContent = [status, state === 'speaking' && via ? `Voice: ${via}.` : '', micNote, elNote].filter(Boolean).join(' ');
   ui.play.textContent = state === 'speaking' || state === 'waiting' ? 'Pause' : 'Play';
 }
 function setState(next: State, text: string) { state = next; status = text; refresh(); }
@@ -241,8 +294,24 @@ function stopListen() {
   micNote = '';
   try { r?.abort(); } catch {}
 }
+// Voice commands. The mic is only on while waiting or paused, so the reader never hears its own voice.
+//   waiting: continue / next, repeat / again, previous / back, pause / stop
+//   paused:  play / resume / continue, repeat, previous, next
+function command(said: string): boolean {
+  const t = said.toLowerCase();
+  if (/\b(repeat|again|replay|once more)\b/.test(t)) { replay(); return true; }
+  if (/\b(previous|go back|back)\b/.test(t)) { prev(); return true; }
+  if (state === 'paused') {
+    if (/\b(play|resume|start|continue)\b/.test(t)) { play(); return true; }
+    if (/\b(next|go on)\b/.test(t)) { next(); return true; }
+    return false;
+  }
+  if (/\b(pause|stop|wait)\b/.test(t)) { pause(); return true; }
+  if (/\b(continue|next|go on)\b/.test(t)) { next(); return true; }
+  return false;
+}
 function listen() {
-  if (!SR) return;
+  if (!SR || !cfg.voiceCmd) return;
   stopListen();
   const r = new SR();
   rec = r;
@@ -251,22 +320,30 @@ function listen() {
   r.lang = pickVoice()?.lang || 'en-IN';
   r.onresult = (e: any) => {
     for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (/\b(continue|next)\b/i.test(String(e.results[i][0].transcript))) { stopListen(); next(); return; }
+      const said = String(e.results[i][0].transcript);
+      if (/\b(continue|next|go on|repeat|again|replay|once more|previous|go back|back|pause|stop|wait|play|resume|start)\b/i.test(said)) {
+        stopListen(); // first, so a command that starts listening again keeps its new microphone
+        if (command(said)) return;
+        listen();
+        return;
+      }
     }
   };
   r.onerror = (e: any) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       rec = null;
-      micNote = 'Microphone blocked. Use Next or auto-continue.';
+      micNote = 'Microphone blocked. Use the buttons or auto-continue.';
       refresh();
     }
   };
-  r.onend = () => { if (rec === r && state === 'waiting') { try { r.start(); } catch {} } };
+  r.onend = () => { if (rec === r && (state === 'waiting' || state === 'paused')) { try { r.start(); } catch {} } };
   try { r.start(); micNote = 'Listening…'; refresh(); } catch {}
 }
 
+// Device voice.
 function say(text: string, done: () => void) {
   if (!synth) return;
+  via = 'device voice';
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice();
   if (v) { u.voice = v; u.lang = v.lang; }
@@ -276,35 +353,102 @@ function say(text: string, done: () => void) {
   synth.speak(u);
 }
 
+// ElevenLabs voice. One <audio> element is reused and "unlocked" by the first tap, so phones allow later parts to play.
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let player: HTMLAudioElement | null = null;
+let unlocked = false;
+let abort: AbortController | null = null;
+function unlock() {
+  if (cfg.engine !== 'eleven' || unlocked) return;
+  player ||= new Audio();
+  player.src = SILENT;
+  player.play().then(() => { unlocked = true; }).catch(() => {});
+}
+function stopAudio() {
+  abort?.abort();
+  abort = null;
+  if (player) { player.onended = null; player.onerror = null; player.pause(); }
+}
+// A pasted voice ID (for example from the ElevenLabs Voice Library) overrides the list.
+const elVoiceId = () => cfg.elCustom.trim() || cfg.elVoice || FALLBACK_VOICE.id;
+
+// ElevenLabs failed. Stop with a clear message, or (only if the student chose it) read this part with the device voice.
+function elevenFailed(msg: string, text: string, my: number, done: () => void) {
+  if (my !== gen) return;
+  elNote = msg;
+  if (cfg.elFallback && synth) { refresh(); say(text, done); return; }
+  gen++;
+  synth?.cancel();
+  stopAudio();
+  stopListen();
+  setState('paused', 'Stopped. ElevenLabs could not read this part.');
+}
+
+async function sayEleven(text: string, prev: string | undefined, nextText: string | undefined, my: number, done: () => void) {
+  const key = keyStore.get();
+  if (!key) { elevenFailed('Add your ElevenLabs key in the panel, or switch the engine to Device voice.', text, my, done); return; }
+  const ctl = new AbortController();
+  abort = ctl;
+  try {
+    const url = await speechUrl(key, elVoiceId(), cfg.elModel, text, prev, nextText, ctl.signal);
+    if (my !== gen) return;
+    elNote = '';
+    player ||= new Audio();
+    player.onended = () => { if (my === gen) done(); };
+    player.onerror = () => elevenFailed('The audio could not be played.', text, my, done);
+    player.src = url;
+    player.playbackRate = cfg.rate;
+    await player.play();
+    via = 'ElevenLabs';
+    refresh();
+  } catch (e: any) {
+    if (my !== gen || ctl.signal.aborted) return;
+    const why = e instanceof ElevenError ? e.message
+      : e?.name === 'NotAllowedError' ? 'The browser blocked the audio. Press Play again.'
+      : 'Could not reach ElevenLabs.';
+    elevenFailed(why, text, my, done);
+  }
+}
+
+// Get the next part's audio ready while we wait for "continue".
+function prefetchNext() {
+  if (cfg.engine !== 'eleven') return;
+  const key = keyStore.get();
+  const n = partText(ci + 1);
+  if (!key || !n) return;
+  speechUrl(key, elVoiceId(), cfg.elModel, n.text, partText(ci)?.text, partText(ci + 2)?.text).catch(() => {});
+}
+
 // Pause after a part: longer at the end of a sentence or block than at a comma.
 const gapFor = (last: Tok) => Math.round((last.hard || strong(last.text) ? 900 : weak(last.text) ? 650 : 450) * cfg.pause);
 
 function speak() {
-  if (!synth) return;
+  if (!synth && cfg.engine === 'device') return;
   const my = ++gen;
-  synth.cancel();
+  synth?.cancel();
+  stopAudio();
   stopListen();
-  if (ci >= starts.length) { clearMark(); setState('done', 'Finished.'); return; }
-  const a = starts[ci];
-  const b = starts[ci + 1] ?? tokens.length;
-  const chunk = tokens.slice(a, b);
-  if (!chunk.length) { clearMark(); setState('done', 'Finished.'); return; }
-  mark(chunk);
-  const last = chunk[chunk.length - 1];
-  let text = chunk.map((t) => t.spoken).filter(Boolean).join(' ');
-  if (last.hard && !/[.!?,;:]["')\]”’]*$/.test(text)) text += '.'; // falling tone at the end of a heading or label
+  const part = partText(ci);
+  if (!part) { clearMark(); setState('done', 'Finished.'); return; }
+  mark(tokens.slice(starts[ci], starts[ci + 1] ?? tokens.length));
+  const { text, last } = part;
+  const before = partText(ci - 1)?.text;
+  const after = partText(ci + 1)?.text;
   const gap = gapFor(last);
   const again = () => {
     if (my !== gen) return;
     setState('speaking', `Part ${ci + 1} of ${starts.length}. Repeat ${rep + 1} of ${cfg.repeat}.`);
-    say(text, () => {
+    const finished = () => {
       if (my !== gen) return;
       rep++;
       if (rep < cfg.repeat) { setTimeout(again, gap); return; }
+      prefetchNext();
       if (cfg.auto) { setState('waiting', 'Continuing…'); setTimeout(() => { if (my === gen) next(); }, Math.round(gap * 1.4)); return; }
-      setState('waiting', SR ? 'Say "continue" for the next part, or press Next.' : 'Press Next for the next part.');
+      setState('waiting', SR && cfg.voiceCmd ? 'Say "continue", "repeat" or "previous", or use the buttons.' : 'Press Next for the next part.');
       listen();
-    });
+    };
+    if (cfg.engine === 'eleven') void sayEleven(text, before, after, my, finished);
+    else say(text, finished);
   };
   rep = 0;
   again();
@@ -318,7 +462,8 @@ function startChunk(): number {
   return 0;
 }
 function play() {
-  if (!synth) { setState('idle', 'Speech is not supported in this browser.'); return; }
+  if (!synth && cfg.engine === 'device') { setState('idle', 'Speech is not supported in this browser.'); return; }
+  unlock();
   if (state === 'idle' || state === 'done') {
     tokens = collect();
     if (!tokens.length) { setState('idle', 'No readable text on this page.'); return; }
@@ -330,13 +475,15 @@ function play() {
 function pause() {
   gen++;
   synth?.cancel();
+  stopAudio();
   stopListen();
-  setState('paused', 'Paused.');
+  setState('paused', SR && cfg.voiceCmd ? 'Paused. Say "play" to resume.' : 'Paused.');
+  listen();
 }
-function next() { if (starts.length) { ci = Math.min(ci + 1, starts.length); speak(); } }
-function prev() { if (starts.length) { ci = Math.max(0, ci - 1); speak(); } }
-function replay() { if (starts.length) speak(); }
-function stopAll() { gen++; synth?.cancel(); stopListen(); clearMark(); }
+function next() { if (starts.length) { unlock(); ci = Math.min(ci + 1, starts.length); speak(); } }
+function prev() { if (starts.length) { unlock(); ci = Math.max(0, ci - 1); speak(); } }
+function replay() { if (starts.length) { unlock(); speak(); } }
+function stopAll() { gen++; synth?.cancel(); stopAudio(); stopListen(); clearMark(); }
 function rechunk() {
   if (!tokens.length) return;
   const at = starts[ci] ?? 0;
@@ -375,7 +522,6 @@ registerTool({
   order: 52,
   panel: (el) => {
     const box = h('div', 'vn-ra');
-    if (!synth) { box.append(h('p', 'vn-empty', 'Read aloud is not supported in this browser.')); el.appendChild(box); return; }
 
     const st = h('p', 'vn-ra-status');
     const playBtn = button('Play', () => (state === 'speaking' || state === 'waiting' ? pause() : play()), 'vn-btn primary');
@@ -386,9 +532,148 @@ registerTool({
     repIn.type = 'number'; repIn.min = '1'; repIn.max = '10'; repIn.value = String(cfg.repeat);
     repIn.onchange = () => { cfg.repeat = Math.min(10, Math.max(1, Math.round(Number(repIn.value)) || 1)); repIn.value = String(cfg.repeat); save(CKEY, cfg); };
 
+    // device voice
     const voice = h('select');
     fillVoices(voice);
     voice.onchange = () => { cfg.voice = voice.value; save(CKEY, cfg); };
+    const deviceBox = h('div', 'vn-ra');
+    deviceBox.append(
+      field('Voice', voice),
+      check('Show all voices', cfg.allVoices, (v) => { cfg.allVoices = v; save(CKEY, cfg); fillVoices(voice); }),
+    );
+
+    // ElevenLabs
+    const keyIn = h('input');
+    keyIn.type = 'password';
+    keyIn.placeholder = 'Paste your ElevenLabs key';
+    keyIn.autocomplete = 'off';
+    keyIn.value = keyStore.get();
+    const elVoice = h('select');
+    const accentSel = h('select');
+    let elAll: Voice[] = [];
+    const elMsg = h('p', 'vn-empty', 'Each part is requested once and reused for the repeats. Characters count against your ElevenLabs plan.');
+    const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    // Voice list, filtered by accent.
+    const showVoices = () => {
+      const accents = [...new Set(elAll.map((v) => v.accent).filter(Boolean))].sort();
+      if (cfg.elAccent !== 'all' && !accents.includes(cfg.elAccent)) cfg.elAccent = 'all';
+      accentSel.innerHTML = '';
+      accentSel.add(new Option('All accents', 'all'));
+      for (const a of accents) { const o = new Option(cap(a), a); o.selected = a === cfg.elAccent; accentSel.add(o); }
+      accentSel.disabled = !accents.length;
+      let list = cfg.elAccent === 'all' ? elAll : elAll.filter((v) => v.accent === cfg.elAccent);
+      if (!list.length) {
+        const id = cfg.elVoice || FALLBACK_VOICE.id;
+        list = [{ id, name: id === FALLBACK_VOICE.id ? FALLBACK_VOICE.name : 'Your saved voice', note: '', accent: '', gender: '' }];
+      }
+      if (elAll.length && !list.some((v) => v.id === cfg.elVoice)) { cfg.elVoice = list[0].id; save(CKEY, cfg); }
+      elVoice.innerHTML = '';
+      for (const v of list) {
+        const o = new Option(v.note ? `${v.name} (${v.note})` : v.name, v.id);
+        o.selected = v.id === cfg.elVoice;
+        elVoice.add(o);
+      }
+    };
+    const loadEl = async () => {
+      const k = keyStore.get();
+      if (!k) { elAll = []; showVoices(); elMsg.textContent = 'Paste your key to load your voices.'; return; }
+      elMsg.textContent = 'Loading voices…';
+      try {
+        elAll = await listVoices(k);
+        showVoices();
+        elMsg.textContent = `${elAll.length} voice${elAll.length === 1 ? '' : 's'} loaded.`;
+      } catch (e: any) {
+        elAll = [];
+        showVoices();
+        elMsg.textContent = `${e instanceof ElevenError ? e.message : 'Could not reach ElevenLabs.'} Using the default voice.`;
+      }
+    };
+    accentSel.onchange = () => { cfg.elAccent = accentSel.value; save(CKEY, cfg); showVoices(); };
+    elVoice.onchange = () => { cfg.elVoice = elVoice.value; save(CKEY, cfg); };
+
+    // Optional voice ID (for example an Indian English voice copied from the Voice Library). Overrides the list.
+    const idIn = h('input');
+    idIn.placeholder = 'Optional: paste a voice ID';
+    idIn.value = cfg.elCustom;
+    idIn.autocomplete = 'off';
+    idIn.onchange = () => {
+      const v = idIn.value.trim();
+      if (v && !/^[A-Za-z0-9]{10,40}$/.test(v)) { elMsg.textContent = 'That does not look like a voice ID. Copy it again from ElevenLabs.'; return; }
+      cfg.elCustom = v;
+      save(CKEY, cfg);
+      elMsg.textContent = v ? 'Using your pasted voice ID instead of the list.' : 'Using the voice from the list.';
+    };
+
+    // Plays one short line so a voice can be checked before reading a whole page.
+    const testBtn = button('Test this voice', async () => {
+      const k = keyStore.get();
+      if (!k) { elMsg.textContent = 'Save your key first.'; return; }
+      if (state === 'speaking' || state === 'waiting') pause();
+      unlock();
+      elMsg.textContent = 'Testing…';
+      try {
+        const url = await speechUrl(k, elVoiceId(), cfg.elModel, 'This is how I will read your lessons. Question one.');
+        player ||= new Audio();
+        player.onended = null;
+        player.onerror = null;
+        player.src = url;
+        player.playbackRate = cfg.rate;
+        await player.play();
+        const who = cfg.elCustom.trim() ? 'your pasted voice ID' : (elAll.find((v) => v.id === cfg.elVoice)?.name ?? 'the selected voice');
+        elMsg.textContent = `Playing ${who}. If it sounds right, press Play above.`;
+      } catch (e: any) {
+        elMsg.textContent = e instanceof ElevenError ? e.message : 'Could not play. Check your key and connection.';
+      }
+    });
+
+    const getKey = h('a', '', 'Get a key (opens ElevenLabs)');
+    getKey.href = KEY_URL;
+    getKey.target = '_blank';
+    getKey.rel = 'noopener noreferrer';
+    getKey.style.color = 'var(--saffron)';
+    getKey.style.fontSize = '13px';
+    const browse = h('a', '', 'Browse the Voice Library (opens ElevenLabs)');
+    browse.href = 'https://elevenlabs.io/app/voice-library';
+    browse.target = '_blank';
+    browse.rel = 'noopener noreferrer';
+    browse.style.color = 'var(--saffron)';
+    browse.style.fontSize = '13px';
+
+    const elBox = h('div', 'vn-ra');
+    elBox.append(
+      field('ElevenLabs key (kept in this browser)', keyIn),
+      button('Save key and load voices', () => { keyStore.set(keyIn.value.trim()); void loadEl(); }),
+      getKey,
+      field('Accent', accentSel),
+      field('Natural voice', elVoice),
+      field('Voice ID (overrides the list)', idIn),
+      browse,
+      testBtn,
+      check('If ElevenLabs fails, read with the device voice', cfg.elFallback, (v) => { cfg.elFallback = v; save(CKEY, cfg); }),
+      field('Quality', options(MODELS, cfg.elModel, (v) => { cfg.elModel = v; save(CKEY, cfg); })),
+      elMsg,
+    );
+    showVoices();
+    if (keyStore.get()) void loadEl();
+
+    const showEngine = () => {
+      const eleven = cfg.engine === 'eleven';
+      elBox.style.display = eleven ? '' : 'none';
+      deviceBox.style.display = eleven ? 'none' : '';
+    };
+    const engine = options(
+      [['device', 'Device voice'], ['eleven', 'ElevenLabs (natural AI voice)']],
+      cfg.engine, (v) => { cfg.engine = v as Cfg['engine']; save(CKEY, cfg); showEngine(); },
+    );
+    showEngine();
+
+    const fixesBox = h('textarea', 'vn-code');
+    fixesBox.rows = 5;
+    fixesBox.style.minHeight = '110px';
+    fixesBox.spellcheck = false;
+    fixesBox.placeholder = 'Arunima = Aroonimah';
+    fixesBox.value = cfg.fixes;
+    fixesBox.onchange = () => { cfg.fixes = fixesBox.value; save(CKEY, cfg); };
 
     const rate = options([['0.6', 'Very slow'], ['0.7', 'Slower'], ['0.85', 'Slow'], ['1', 'Normal'], ['1.15', 'Fast']], String(cfg.rate), (v) => { cfg.rate = Number(v); save(CKEY, cfg); });
     const mode = options(
@@ -399,16 +684,19 @@ registerTool({
 
     box.append(
       st, ctl,
+      field('Voice engine', engine),
+      deviceBox,
+      elBox,
       field('Read in', mode),
       field('Repeat each part (times)', repIn),
       field('Pauses', gap),
-      field('Voice', voice),
-      check('Show all voices', cfg.allVoices, (v) => { cfg.allVoices = v; save(CKEY, cfg); fillVoices(voice); }),
       field('Speed', rate),
       check('Auto-scroll with the reading', cfg.scroll, (v) => { cfg.scroll = v; save(CKEY, cfg); }),
       check('Read tables aloud', cfg.tables, (v) => { cfg.tables = v; save(CKEY, cfg); }),
       check('Continue automatically (no voice command)', cfg.auto, (v) => { cfg.auto = v; save(CKEY, cfg); }),
-      h('p', 'vn-empty', SR ? 'Say "continue" after the repeats to move on; your browser asks for microphone access the first time.' : 'Voice commands are not supported in this browser. Use Next or auto-continue.'),
+      check('Voice commands', cfg.voiceCmd, (v) => { cfg.voiceCmd = v; save(CKEY, cfg); if (!v) stopListen(); }),
+      field('Say it like this (one per line: word = how it sounds)', fixesBox),
+      h('p', 'vn-empty', SR ? 'Voice commands work after the repeats or while paused: "continue", "repeat", "previous", "pause", "play". The mic is off while it is reading. Your browser asks for microphone access the first time.' : 'Voice commands are not supported in this browser. Use the buttons or auto-continue.'),
     );
     el.appendChild(box);
     ui = { box, status: st, play: playBtn, voice };

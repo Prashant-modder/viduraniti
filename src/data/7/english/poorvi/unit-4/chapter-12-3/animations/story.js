@@ -1,0 +1,1 @@
+export const meta = { title: "Story", status: "draft", description: "A 2D animated biography of Arunima Sinha's inspiring journey from a tragic accident to planting the Indian flag atop Mount Everest." };
