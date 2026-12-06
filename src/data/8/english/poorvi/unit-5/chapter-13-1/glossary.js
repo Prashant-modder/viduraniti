@@ -1,0 +1,32 @@
+export const meta = { title: "Glossary", status: "published", tags: ["Vocabulary"] };
+
+export const terms = [
+  { term: "wiry", meaning: "thin but strong" },
+  { term: "assorted", meaning: "consisting of various types mixed together" },
+  { term: "girders", meaning: "long, thick piece of steel or concrete that supports a large structure" },
+  { term: "precisely", meaning: "exactly" },
+  { term: "dovetailed", meaning: "fitted together" },
+  { term: "garbs", meaning: "clothing of a special kind" },
+  { term: "handiwork", meaning: "creation" },
+  { term: "abruptly", meaning: "unexpectedly/suddenly" },
+  { term: "aboard", meaning: "on an aircraft" },
+  { term: "cubbyhole", meaning: "a small enclosed space or room" },
+  { term: "ceased", meaning: "stopped" },
+  { term: "canary", meaning: "a popular bird which people love to keep as pets; found in open areas with small trees and shrubs" },
+  { term: "wits", meaning: "ability to think quickly" },
+  { term: "flicks", meaning: "sudden, quick movements" },
+  { term: "concealing", meaning: "hiding" },
+  { term: "ventilating shafts", meaning: "passageways or ducts that allow fresh air in a closed space" },
+  { term: "bulkheads", meaning: "dividing walls or barriers between separate compartments in an aircraft" },
+  { term: "nagging", meaning: "persistently painful" },
+  { term: "retort", meaning: "answer/respond" },
+  { term: "clenched", meaning: "pressed together tightly" },
+  { term: "hushed", meaning: "quiet" },
+  { term: "snugly", meaning: "cosily" },
+  { term: "keeled", meaning: "collapsed/fainted" },
+  { term: "tugging at", meaning: "causing to remember something" },
+  { term: "sluggish", meaning: "inactive" },
+  { term: "sheepish", meaning: "embarrassed" },
+  { term: "inexplicable", meaning: "unexplainable" },
+  { term: "safeguarded", meaning: "protected" }
+];
