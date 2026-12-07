@@ -31,6 +31,7 @@
   import '@/lib/readaloud';
   import '@/lib/exportpdf';
   import '@/lib/readstyle';
+  import '@/lib/resize';
 
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
   const tb = $('vn-tb'), rail = $('tb-rail'), modes = $('tb-modes'), panel = $('tb-panel');
@@ -347,6 +348,17 @@
     #vn-print-root h2, #vn-print-root h3, #vn-print-root .sec-head { break-after: avoid; }
     #vn-print-root tr, #vn-print-root .q-text { break-inside: avoid; }
   }
+
+  /* Resizable sizes (src/lib/resize.ts) */
+  html[data-read] :is(.prose, .word-box, .match, .order-prompt, .order-answer, .tbl-wrap, .fig, .example, .blank-answers, .answer-text p, .passage, .reference, .tb-part, .sm, .en-block, .gl-tools, .gl, .bq-tip, .bq-list, .cc, .tl, .ch, .gn, .mp-desc, .mp-group, .mp-soon, .hub, .an-soon) { max-width: min(var(--vn-read), 100%) !important; }
+  .vn-grip { position: fixed; z-index: 97; width: 10px; cursor: ew-resize; touch-action: none; background: transparent; }
+  .vn-grip[hidden] { display: none; }
+  .vn-grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 1px; background: transparent; transition: background .15s; }
+  .vn-grip:hover::after, .vn-grip.drag::after { background: var(--saffron); }
+  html.vn-resizing, html.vn-resizing * { cursor: ew-resize !important; user-select: none !important; }
+  .vn-slide { display: flex; justify-content: space-between; }
+  .vn-field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--saffron); }
+  @media (max-width: 768px) { .vn-grip.g-sidebar, .vn-grip.g-reading { display: none; } }
 
   @media (prefers-reduced-motion: reduce) { .tb { transition: none; } }
 </style>
