@@ -358,3 +358,13 @@ registerTool({
     el.appendChild(box);
   },
 });
+
+// ---------- used by the Settings page ----------
+export const THEME_LIST: [string, string][] = THEMES.map((t) => [t.id, t.label]);
+export const getReadTheme = () => st.theme;
+export function setReadTheme(id: string) {
+  if (!THEMES.some((t) => t.id === id)) return;
+  st.theme = id;
+  commit(false);
+}
+export const openStyleEditor = openStudio;

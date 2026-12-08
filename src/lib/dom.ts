@@ -37,3 +37,10 @@ export function load<T extends object>(key: string, def: T): T {
 export function save(key: string, value: unknown): void {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
+
+export function select(opts: [string, string][], cur: string, on: (v: string) => void): HTMLSelectElement {
+  const s = h('select');
+  for (const [v, l] of opts) { const o = new Option(l, v); o.selected = v === cur; s.add(o); }
+  s.onchange = () => on(s.value);
+  return s;
+}

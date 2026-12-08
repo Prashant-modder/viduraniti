@@ -1,18 +1,20 @@
 // Resizable sizes. Imported by Taskbar.astro (client only).
-// Drag the thin edge of the tool panel, the chapter sidebar, the text column or the music card, like a window edge.
-// Double-click an edge to reset it. The "Sizes" tool has sliders for the same four (easier on a phone) and a reset.
-// Saved in the browser (localStorage "vn-sizes"). Reading width works by setting --vn-read, which the
-// "html[data-read]" rule in Taskbar.astro applies to the text blocks.
+// Drag the thin edge of the taskbar, the tool panel, the chapter sidebar, the text column or the music card, like a
+// window edge. Double-click an edge to reset it. sizeControls() builds sliders for the same five (used by the "Sizes"
+// tool and the Settings page; easier on a phone) with a reset. Saved in the browser (localStorage "vn-sizes").
+// Reading width works by setting --vn-read, applied to the text blocks by the "html[data-read]" rule in Taskbar.astro.
+// Taskbar width works by setting --tb-w (desktop only); the taskbar, its buttons and the page padding follow it.
 import { registerTool } from '@/lib/taskbar';
 import { h, button, load, save } from '@/lib/dom';
 
-type Key = 'panel' | 'sidebar' | 'reading' | 'music';
+type Key = 'taskbar' | 'panel' | 'sidebar' | 'reading' | 'music';
 const KEY = 'vn-sizes';
-const LIM: Record<Key, { min: number; max: number; def: number; label: string }> = {
-  panel: { min: 240, max: 640, def: 300, label: 'Tool panel' },
-  sidebar: { min: 180, max: 480, def: 260, label: 'Chapter sidebar' },
-  reading: { min: 320, max: 1400, def: 680, label: 'Reading width' },
-  music: { min: 260, max: 640, def: 320, label: 'Music card' },
+const LIM: Record<Key, { min: number; max: number; def: number; step: number; label: string }> = {
+  taskbar: { min: 40, max: 96, def: 48, step: 4, label: 'Taskbar' },
+  panel: { min: 240, max: 640, def: 300, step: 10, label: 'Tool panel' },
+  sidebar: { min: 180, max: 480, def: 260, step: 10, label: 'Chapter sidebar' },
+  reading: { min: 320, max: 1400, def: 680, step: 10, label: 'Reading width' },
+  music: { min: 260, max: 640, def: 320, step: 10, label: 'Music card' },
 };
 const KEYS = Object.keys(LIM) as Key[];
 const sizes = load<Partial<Record<Key, number>>>(KEY, {});
@@ -31,6 +33,7 @@ const setWidth = (e: HTMLElement | null, v: string) => {
   applied.set(e, v);
   e.style.width = v;
 };
+const taskbarEl = () => document.getElementById('vn-tb');
 const panelEl = () => document.getElementById('tb-panel');
 const sidebarEl = () => document.querySelector<HTMLElement>('.sidebar');
 const musicEl = () => document.querySelector<HTMLElement>('.vn-music');
@@ -39,6 +42,8 @@ function apply() {
   setWidth(panelEl(), sizes.panel ? `min(${sizes.panel}px, calc(100vw - 80px))` : '');
   setWidth(musicEl(), sizes.music ? `min(${sizes.music}px, calc(100vw - 80px))` : '');
   setWidth(sidebarEl(), sizes.sidebar ? `${sizes.sidebar}px` : '');
+  if (sizes.taskbar && !mobile()) html.style.setProperty('--tb-w', `${sizes.taskbar}px`);
+  else html.style.removeProperty('--tb-w');
   if (sizes.reading) { html.style.setProperty('--vn-read', `${sizes.reading}px`); html.setAttribute('data-read', ''); }
   else { html.style.removeProperty('--vn-read'); html.removeAttribute('data-read'); }
 }
@@ -59,6 +64,8 @@ const edgeOf = (get: () => HTMLElement | null, side: 'left' | 'right') => (): Po
   const r = rectOf(get());
   return r ? { x: side === 'left' ? r.left : r.right, top: r.top, h: r.height, w: r.width } : null;
 };
+// The taskbar can only be dragged while it is always visible (not collapsed).
+const taskbarPos = (): Pos | null => (taskbarEl()?.dataset.mode === 'collapsed' ? null : edgeOf(taskbarEl, 'left')());
 const readingPos = (): Pos | null => {
   const main = document.querySelector<HTMLElement>('main.chapter-main');
   if (!main || mobile()) return null;
@@ -89,7 +96,6 @@ function addGrip(key: Key, edge: 'left' | 'right', pos: () => Pos | null) {
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
       sizes[key] = clamp(key, edge === 'left' ? w0 - dx : w0 + dx);
-      apply();
       refresh();
     };
     const up = () => {
@@ -104,7 +110,7 @@ function addGrip(key: Key, edge: 'left' | 'right', pos: () => Pos | null) {
     node.addEventListener('pointerup', up);
     node.addEventListener('pointercancel', up);
   };
-  node.ondblclick = () => { delete sizes[key]; save(KEY, sizes); apply(); refresh(); };
+  node.ondblclick = () => { delete sizes[key]; save(KEY, sizes); refresh(); };
 
   document.body.appendChild(node);
   grips.push(g);
@@ -123,12 +129,13 @@ function refresh() {
   }
 }
 
+addGrip('taskbar', 'left', taskbarPos);
 addGrip('panel', 'left', edgeOf(panelEl, 'left'));
 addGrip('music', 'left', edgeOf(musicEl, 'left'));
 addGrip('sidebar', 'right', edgeOf(sidebarEl, 'right'));
 addGrip('reading', 'right', readingPos);
 
-// Keep handles in step with panels opening and closing, zen mode, and window changes.
+// Keep handles in step with panels opening and closing, zen mode, the taskbar mode, and window changes.
 const watched = new WeakSet<Element>();
 const mo = new MutationObserver(() => {
   const m = musicEl();
@@ -139,12 +146,47 @@ mo.observe(document.body, { childList: true });
 mo.observe(html, { attributes: true, attributeFilter: ['data-zen', 'data-hide', 'data-fullq'] });
 const panel = panelEl();
 if (panel) mo.observe(panel, { attributes: true, attributeFilter: ['hidden', 'style'] });
+const tb = taskbarEl();
+if (tb) mo.observe(tb, { attributes: true, attributeFilter: ['data-mode', 'class'] });
 window.addEventListener('resize', refresh);
 window.addEventListener('load', refresh);
 window.addEventListener('vn:tools', () => requestAnimationFrame(refresh));
 refresh();
 
-// ---------- the Sizes tool ----------
+// ---------- sliders (the Sizes tool and the Settings page) ----------
+export function sizeControls(host: HTMLElement): void {
+  const rows: { k: Key; input: HTMLInputElement; out: HTMLElement }[] = [];
+  const show = (k: Key, out: HTMLElement) => { out.textContent = sizes[k] ? `${sizes[k]} px` : 'Default'; };
+  for (const k of KEYS) {
+    const L = LIM[k];
+    const input = h('input');
+    input.type = 'range';
+    input.min = String(L.min);
+    input.max = String(L.max);
+    input.step = String(L.step);
+    input.value = String(sizes[k] ?? L.def);
+    const out = h('span');
+    show(k, out);
+    input.oninput = () => { sizes[k] = clamp(k, Number(input.value)); show(k, out); refresh(); };
+    input.onchange = () => save(KEY, sizes);
+    const top = h('div', 'vn-slide');
+    top.append(L.label, out);
+    const label = h('label', 'vn-field');
+    label.append(top, input);
+    host.append(label);
+    rows.push({ k, input, out });
+  }
+  host.append(
+    button('Reset all sizes', () => {
+      for (const k of KEYS) delete sizes[k];
+      save(KEY, sizes);
+      refresh();
+      for (const r of rows) { r.input.value = String(LIM[r.k].def); show(r.k, r.out); }
+    }),
+    h('p', 'vn-empty', 'You can also drag the thin edge of the taskbar, a panel, the sidebar or the text column. Double-click an edge to reset it. The taskbar, sidebar and reading width show on larger screens.'),
+  );
+}
+
 registerTool({
   id: 'sizes',
   label: 'Sizes',
@@ -153,36 +195,7 @@ registerTool({
   order: 90,
   panel: (el) => {
     const box = h('div', 'vn-ra');
-    const rows: { k: Key; input: HTMLInputElement; out: HTMLElement }[] = [];
-    const show = (k: Key, out: HTMLElement) => { out.textContent = sizes[k] ? `${sizes[k]} px` : 'Default'; };
-    for (const k of KEYS) {
-      const L = LIM[k];
-      const input = h('input');
-      input.type = 'range';
-      input.min = String(L.min);
-      input.max = String(L.max);
-      input.step = '10';
-      input.value = String(sizes[k] ?? L.def);
-      const out = h('span');
-      show(k, out);
-      input.oninput = () => { sizes[k] = clamp(k, Number(input.value)); show(k, out); refresh(); };
-      input.onchange = () => save(KEY, sizes);
-      const top = h('div', 'vn-slide');
-      top.append(L.label, out);
-      const label = h('label', 'vn-field');
-      label.append(top, input);
-      box.append(label);
-      rows.push({ k, input, out });
-    }
-    box.append(
-      button('Reset all sizes', () => {
-        for (const k of KEYS) delete sizes[k];
-        save(KEY, sizes);
-        refresh();
-        for (const r of rows) { r.input.value = String(LIM[r.k].def); show(r.k, r.out); }
-      }),
-      h('p', 'vn-empty', 'You can also drag the thin edge of a panel, the sidebar or the text column. Double-click an edge to reset it. The sidebar and reading width show on larger screens.'),
-    );
+    sizeControls(box);
     el.appendChild(box);
   },
 });

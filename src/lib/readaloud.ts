@@ -703,3 +703,7 @@ registerTool({
     refresh();
   },
 });
+
+// ---------- used by the Settings page ----------
+export { cfg as raConfig };
+export const saveRaConfig = () => save(CKEY, cfg);

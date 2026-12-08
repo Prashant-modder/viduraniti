@@ -32,6 +32,7 @@
   import '@/lib/exportpdf';
   import '@/lib/readstyle';
   import '@/lib/resize';
+  import '@/lib/imagealign';
 
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
   const tb = $('vn-tb'), rail = $('tb-rail'), modes = $('tb-modes'), panel = $('tb-panel');
@@ -130,7 +131,7 @@
         '<fieldset class="tb-set"><legend>Taskbar</legend>' +
         '<label><input type="radio" name="tb-rail" value="always"> Always visible</label>' +
         '<label><input type="radio" name="tb-rail" value="collapsed"> Collapsed (show on hover or tap)</label>' +
-        '</fieldset>';
+        '</fieldset><a class="st-link" href="/settings">All settings →</a>';
       el.querySelectorAll<HTMLInputElement>('input[name="tb-rail"]').forEach((i) => {
         i.checked = i.value === s.railMode;
         i.onchange = () => setSettings({ railMode: i.value as 'always' | 'collapsed' });
@@ -171,20 +172,20 @@
 
 <style is:global>
   /* Rail (desktop) */
-  .tb { position: fixed; top: 52px; right: 0; bottom: 0; width: 48px; z-index: 90; display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; background: var(--bg); border-left: 1px solid var(--border); font-family: var(--font-ui); transition: transform .2s ease; }
+  .tb { position: fixed; top: 52px; right: 0; bottom: 0; width: var(--tb-w, 48px); z-index: 90; display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; background: var(--bg); border-left: 1px solid var(--border); font-family: var(--font-ui); transition: transform .2s ease; }
   .tb-rail { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
-  .tb-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-muted); cursor: pointer; font-family: var(--font-ui); transition: background .15s, color .15s, border-color .15s; }
+  .tb-btn { width: calc(var(--tb-w, 48px) - 12px); height: calc(var(--tb-w, 48px) - 12px); display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-muted); cursor: pointer; font-family: var(--font-ui); transition: background .15s, color .15s, border-color .15s; }
   .tb-btn:hover { background: var(--surface); color: var(--ink); }
   .tb-btn.on { background: var(--saffron-light); color: var(--saffron); border-color: var(--tag-border); }
   .tb-btn:focus-visible, .tb-handle:focus-visible, .tb-fab:focus-visible, .tb-panel-head button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
-  .tb-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .tb-btn svg { width: calc(var(--tb-w, 48px) * .375); height: calc(var(--tb-w, 48px) * .375); flex-shrink: 0; }
   .tb-lbl { display: none; }
   .tb-handle { display: none; position: absolute; top: 0; bottom: 0; left: 0; width: 10px; padding: 0; border: 0; background: var(--surface); cursor: pointer; }
   .tb-handle::after { content: ''; position: absolute; top: 50%; left: 3px; width: 3px; height: 28px; margin-top: -14px; border-radius: 2px; background: var(--ink-faint); }
   .tb-modes, .tb-fab { display: none; }
 
   /* Side panel */
-  .tb-panel { position: fixed; top: 60px; right: 64px; width: 300px; max-height: calc(100vh - 72px); overflow-y: auto; z-index: 95; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-family: var(--font-ui); color: var(--ink); }
+  .tb-panel { position: fixed; top: 60px; right: calc(var(--tb-w, 48px) + 16px); width: 300px; max-height: calc(100vh - 72px); overflow-y: auto; z-index: 95; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-family: var(--font-ui); color: var(--ink); }
   .tb-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
   .tb-panel-head button { background: none; border: 0; color: var(--ink-muted); cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 4px; }
   .tb-panel-head button:hover { color: var(--ink); background: var(--bg); }
@@ -196,8 +197,8 @@
 
   /* Desktop */
   @media (min-width: 769px) {
-    body.rail-pad { padding-right: 48px; }
-    .tb[data-mode="collapsed"] { width: 56px; padding-left: 14px; }
+    body.rail-pad { padding-right: var(--tb-w, 48px); }
+    .tb[data-mode="collapsed"] { width: calc(var(--tb-w, 48px) + 8px); padding-left: 14px; }
     .tb[data-mode="collapsed"] .tb-handle { display: block; }
     .tb[data-mode="collapsed"]:not(.open):not(:hover) { transform: translateX(calc(100% - 10px)); }
   }
@@ -278,7 +279,7 @@
   .vn-time { text-align: center; font-size: 40px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
 
   /* Music card (stays loaded while panels open and close) */
-  .vn-music { position: fixed; right: 64px; bottom: 16px; width: 320px; z-index: 96; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-family: var(--font-ui); color: var(--ink); }
+  .vn-music { position: fixed; right: calc(var(--tb-w, 48px) + 16px); bottom: 16px; width: 320px; z-index: 96; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-family: var(--font-ui); color: var(--ink); }
   .vn-music[hidden] { display: none; }
   .vn-music .tb-panel-body { display: flex; flex-direction: column; gap: 10px; }
   .vn-frame iframe { display: block; width: 100%; border: 0; border-radius: 8px; }
@@ -359,6 +360,16 @@
   .vn-slide { display: flex; justify-content: space-between; }
   .vn-field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--saffron); }
   @media (max-width: 768px) { .vn-grip.g-sidebar, .vn-grip.g-reading { display: none; } }
+
+  /* Image alignment (src/lib/imagealign.ts) and the Settings link */
+  html[data-img-align] :is(.prose, .answer-text, .sm, .tb-part, .passage, .cc-text, .ref-body) img { display: block; max-width: 100%; height: auto; }
+  html[data-img-align="left"] :is(.prose, .answer-text, .sm, .tb-part, .passage, .cc-text, .ref-body) img { margin: 12px auto 12px 0; }
+  html[data-img-align="center"] :is(.prose, .answer-text, .sm, .tb-part, .passage, .cc-text, .ref-body) img { margin: 12px auto; }
+  html[data-img-align="right"] :is(.prose, .answer-text, .sm, .tb-part, .passage, .cc-text, .ref-body) img { margin: 12px 0 12px auto; }
+  html[data-img-align="center"] :is(.fig-art, .emb-img) { margin-left: auto; margin-right: auto; }
+  html[data-img-align="right"] :is(.fig-art, .emb-img) { margin-left: auto; }
+  .st-link { display: inline-block; color: var(--saffron); text-decoration: none; font-size: 13px; font-weight: 500; }
+  .st-link:hover { text-decoration: underline; }
 
   @media (prefers-reduced-motion: reduce) { .tb { transition: none; } }
 </style>
