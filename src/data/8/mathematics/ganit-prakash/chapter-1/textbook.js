@@ -1,7 +1,7 @@
 export const meta = { title: "Textbook", status: "draft", tags: ["Guided reading"] };
 
 // TODO: replace with the exact NCERT page or PDF link for this chapter.
-export const originalUrl = "https://ncert.nic.in/textbook.php";
+export const originalUrl = "https://solutions.nic.in/textbook.php";
 
 export const intro = "This is a guided reading of the chapter, explained part by part in simple words. It starts with the story that opens the chapter. Read the original chapter first, then use these notes to check each idea.";
 

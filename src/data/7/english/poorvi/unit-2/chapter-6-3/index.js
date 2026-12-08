@@ -5,7 +5,7 @@ export const chapter = {
   unit: "unit-2",
   author: "G.C. Thornley",
   related: [
-    { label: "Ch 4-1 · Animals, Birds, and Dr. Dolittle", href: "/ncert/class-7/subject:english/poorvi/unit-2/chapter-4-1" },
-    { label: "Ch 5-2 · A Funny Man", href: "/ncert/class-7/subject:english/poorvi/unit-2/chapter-5-2" }
+    { label: "Ch 4-1 · Animals, Birds, and Dr. Dolittle", href: "/solutions/class-7/subject:english/poorvi/unit-2/chapter-4-1" },
+    { label: "Ch 5-2 · A Funny Man", href: "/solutions/class-7/subject:english/poorvi/unit-2/chapter-5-2" }
   ]
 };

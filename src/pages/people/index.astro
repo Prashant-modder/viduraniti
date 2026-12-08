@@ -1,5 +1,5 @@
 ---
-// /ncert/people : everyone, with search and category chips.
+// /solutions/people : everyone, with search and category chips.
 import PeopleLayout from '@/components/people/PeopleLayout.astro';
 import PeopleList from '@/components/people/PeopleList.astro';
 import { loadPeople, CATEGORIES } from '@/lib/people';
@@ -15,7 +15,7 @@ const people = loadPeople().map((e) => ({
 
 const breadcrumb = [
   { label: 'Home', href: '/' },
-  { label: 'NCERT', href: '/ncert' },
+  { label: 'NCERT', href: '/solutions' },
   { label: 'People' },
 ];
 ---

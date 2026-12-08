@@ -1,7 +1,7 @@
 # People (bio sketches)
 
 One folder per person: `src/people/<slug>/index.js`. Put the person's image in the same folder.
-The page appears at `/ncert/people/<slug>` and in the People sidebar automatically.
+The page appears at `/solutions/people/<slug>` and in the People sidebar automatically.
 
 ## Add a person
 

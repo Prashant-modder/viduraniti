@@ -16,7 +16,7 @@ const haystack = [person.name, person.tagline ?? '', ...person.categories.map((c
   .toLowerCase();
 ---
 
-<a class="pc" href={`/ncert/people/${person.slug}`} data-cats={person.categories.join(' ')} data-search={haystack}>
+<a class="pc" href={`/solutions/people/${person.slug}`} data-cats={person.categories.join(' ')} data-search={haystack}>
   <div class="pc-pic">
     <span>{initials}</span>
     {person.image && <img src={person.image} alt="" loading="lazy" onerror="this.style.display='none'" />}

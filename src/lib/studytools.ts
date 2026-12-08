@@ -178,7 +178,7 @@ interface Last { path: string; y: number; title: string }
 const loadLast = (): Last | null => { try { return JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch { return null; } };
 
 function trackLastVisited() {
-  if (!location.pathname.startsWith('/ncert/class-')) return;
+  if (!location.pathname.startsWith('/solutions/class-')) return;
   const save = () => {
     try { localStorage.setItem(RKEY, JSON.stringify({ path: location.pathname, y: Math.round(window.scrollY), title: pageTitle })); } catch {}
   };

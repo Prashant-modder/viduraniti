@@ -16,13 +16,13 @@ const book = BOOKS[classNum]?.[subKey];
 
 const { units } = book ? loadBook(classNum, subKey, book.slug) : { units: [] };
 const first = units[0];
-const bookBase = book ? `/ncert/class-${classNum}/${subject}/${book.slug}` : '';
+const bookBase = book ? `/solutions/class-${classNum}/${subject}/${book.slug}` : '';
 const openHref = first ? (first.slug ? `${bookBase}/${first.slug}` : first.chapters[0]?.href) : undefined;
 
 const breadcrumb = [
   { label: 'Home', href: '/' },
-  { label: 'NCERT', href: '/ncert' },
-  { label: `Class ${classNum}`, href: `/ncert/class-${classNum}` },
+  { label: 'NCERT', href: '/solutions' },
+  { label: `Class ${classNum}`, href: `/solutions/class-${classNum}` },
   { label },
 ];
 ---

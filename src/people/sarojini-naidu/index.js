@@ -75,6 +75,6 @@ export const person = {
 
     // Links to chapters where she appears. Fill in real chapter URLs.
     // related: [
-    //   { label: "Ch 5 - Chapter title", href: "/ncert/class-8/..." },
+    //   { label: "Ch 5 - Chapter title", href: "/solutions/class-8/..." },
     // ],
 };

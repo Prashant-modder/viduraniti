@@ -10,7 +10,7 @@ export const sections = [
         type: "activity",
         question: "Where can I read the original chapter?",
         answer: [
-          "- [NCERT textbooks page](https://ncert.nic.in/textbook.php): find Curiosity, Grade 8, Chapter 7.",
+          "- [NCERT textbooks page](https://solutions.nic.in/textbook.php): find Curiosity, Grade 8, Chapter 7.",
           "- The chapter has a QR code (0877CH07) that opens NCERT's videos, quizzes and games."
         ]
       }

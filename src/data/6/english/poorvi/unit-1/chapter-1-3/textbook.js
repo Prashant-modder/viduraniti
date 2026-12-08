@@ -1,5 +1,5 @@
 export const meta = { title: "Textbook", status: "published", tags: ["Guided reading", "Folk tale"] };
-export const originalUrl = "https://ncert.nic.in/textbook.php";
+export const originalUrl = "https://solutions.nic.in/textbook.php";
 
 export const author = "Luis M. Fernandes (Tamil Nadu folk tale)";
 

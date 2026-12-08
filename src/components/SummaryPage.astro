@@ -22,7 +22,7 @@ import { slug } from '@/lib/slug';
         map preview:      { image?, alt?, note? }
       An embed links to {base}/{maps|timelines|charts}/{id}.
   NOTE: never use a <nav> tag in page components. global.css styles every <nav> as the fixed top bar.
-  `base` is the chapter base path, e.g. /ncert/class-8/subject:social-science/book/unit-1/chapter-1-1
+  `base` is the chapter base path, e.g. /solutions/class-8/subject:social-science/book/unit-1/chapter-1-1
 */
 interface Embed { kind: 'map' | 'timeline' | 'chart'; id: string; caption?: string; preview?: any }
 interface Section {

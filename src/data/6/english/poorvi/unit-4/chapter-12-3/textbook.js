@@ -1,5 +1,5 @@
 export const meta = { title: "Textbook", status: "published", tags: ["Guided reading", "Informative"] };
-export const originalUrl = "https://ncert.nic.in/textbook.php";
+export const originalUrl = "https://solutions.nic.in/textbook.php";
 
 export const cover = {
   image: "image.png",

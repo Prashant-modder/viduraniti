@@ -16,7 +16,7 @@ const imageFiles = import.meta.glob('/src/people/**/*.{png,jpg,jpeg,gif,webp,avi
 /* ------------------------- Settings you can expand ------------------------- */
 
 // key -> label. A person's FIRST category decides their sidebar group;
-// all their categories are used by the filter chips on /ncert/people.
+// all their categories are used by the filter chips on /solutions/people.
 export const CATEGORIES: Record<string, string> = {
   'freedom-fighters': 'Freedom Fighters',
   women: 'Women',
@@ -122,6 +122,6 @@ export function neighbours(slug: string): { prev: NavLink | null; next: NavLink 
   const all = loadPeople();
   const i = all.findIndex((e) => e.slug === slug);
   const link = (e?: PersonEntry): NavLink | null =>
-    e ? { label: e.person.name, href: `/ncert/people/${e.slug}` } : null;
+    e ? { label: e.person.name, href: `/solutions/people/${e.slug}` } : null;
   return { prev: i > 0 ? link(all[i - 1]) : null, next: i >= 0 ? link(all[i + 1]) : null };
 }

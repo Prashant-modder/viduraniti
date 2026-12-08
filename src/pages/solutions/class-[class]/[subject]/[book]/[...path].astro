@@ -39,7 +39,7 @@ const unitData = kind === 'unit' ? loadUnit(classNum, subKey, bookSlug, unitSlug
 const empty = { chapter: null as any, pages: {} as Record<string, any>, collections: {} as Record<string, Record<string, any>>, images: {} as Record<string, string> };
 const { chapter, pages, collections, images } = noChapter ? empty : loadChapter(classNum, subKey, bookSlug, chapterPath);
 
-const bookBase = `/ncert/class-${classNum}/${subject}/${bookSlug}`;
+const bookBase = `/solutions/class-${classNum}/${subject}/${bookSlug}`;
 const chapterBase = `${bookBase}/${chapterPath}`;
 
 // What kind of page is this?
@@ -115,9 +115,9 @@ const metaLine = `${bookData?.title} — Class ${classNum} ${subLabel} · NEP 20
 
 const breadcrumb: { label: string; href?: string }[] = [
   { label: 'Home', href: '/' },
-  { label: 'NCERT', href: '/ncert' },
-  { label: `Class ${classNum}`, href: `/ncert/class-${classNum}` },
-  { label: subLabel, href: `/ncert/class-${classNum}/${subject}` },
+  { label: 'NCERT', href: '/solutions' },
+  { label: `Class ${classNum}`, href: `/solutions/class-${classNum}` },
+  { label: subLabel, href: `/solutions/class-${classNum}/${subject}` },
 ];
 if (noChapter) breadcrumb.push({ label: title });
 else {

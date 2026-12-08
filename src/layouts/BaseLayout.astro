@@ -24,23 +24,23 @@ function childrenOf(href: string): Item[] {
   try {
     const p = href.split('/').filter(Boolean);
     if (p.length === 0) return [
-      { label: 'NCERT', href: '/ncert' }, { label: 'People', href: '/ncert/people' },
+      { label: 'NCERT', href: '/solutions' }, { label: 'People', href: '/solutions/people' },
       { label: 'World map', href: '/map' }, { label: 'About', href: '/about' },
     ];
-    if (p[0] !== 'ncert') return [];
+    if (p[0] !== 'solutions') return [];
     if (p.length === 1) return [
-      ...Object.keys(BOOKS).map((n) => ({ label: `Class ${n}`, href: `/ncert/class-${n}` })),
-      { label: 'People', href: '/ncert/people' },
+      ...Object.keys(BOOKS).map((n) => ({ label: `Class ${n}`, href: `/solutions/class-${n}` })),
+      { label: 'People', href: '/solutions/people' },
     ];
     if (p[1] === 'people') return [];
     const cls = p[1].replace('class-', '');
     if (p.length === 2) return Object.entries(BOOKS[cls] ?? {}).map(([sub, b]) => ({
-      label: SUBJECT_LABELS[sub] ?? sub, href: `/ncert/class-${cls}/${sub}`,
+      label: SUBJECT_LABELS[sub] ?? sub, href: `/solutions/class-${cls}/${sub}`,
     }));
     const sub = p[2];
     const book = BOOKS[cls]?.[sub];
     if (!book) return [];
-    const base = `/ncert/class-${cls}/${sub}/${book.slug}`;
+    const base = `/solutions/class-${cls}/${sub}/${book.slug}`;
     const { units } = loadBook(cls, sub, book.slug);
     if (p.length === 3) return units.flatMap((u) =>
       u.slug ? [{ label: u.label ?? prettify(u.slug), href: `${base}/${u.slug}` }] : u.chapters.map(chItem)

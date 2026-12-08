@@ -11,7 +11,7 @@ const { groups, activeSlug, sections = [] } = Astro.props;
 <aside class="sidebar">
   <div class="sb-head">
     <div class="sb-label">NCERT</div>
-    <a class="sb-title" href="/ncert/people">People</a>
+    <a class="sb-title" href="/solutions/people">People</a>
     <div class="sb-sub">Bio sketches</div>
   </div>
 
@@ -21,7 +21,7 @@ const { groups, activeSlug, sections = [] } = Astro.props;
       <div class="sb-list">
         {g.people.map((p) => (
           <>
-            <a href={`/ncert/people/${p.slug}`} class={p.slug === activeSlug ? 'active' : ''}>{p.name}</a>
+            <a href={`/solutions/people/${p.slug}`} class={p.slug === activeSlug ? 'active' : ''}>{p.name}</a>
             {p.slug === activeSlug && sections.length > 0 && (
               <div class="sb-sections">
                 {sections.map((s) => <a href={`#${s.id}`} data-sec={s.id}>{s.label}</a>)}
