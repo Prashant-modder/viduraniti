@@ -5,7 +5,7 @@
 // Reading width works by setting --vn-read, applied to the text blocks by the "html[data-read]" rule in Taskbar.astro.
 // Taskbar width works by setting --tb-w (desktop only); the taskbar, its buttons and the page padding follow it.
 import { registerTool } from '@/lib/taskbar';
-import { h, button, load, save } from '@/lib/dom';
+import { h, button, check, load, save } from '@/lib/dom';
 
 type Key = 'taskbar' | 'panel' | 'sidebar' | 'reading' | 'music';
 const KEY = 'vn-sizes';
@@ -13,11 +13,11 @@ const LIM: Record<Key, { min: number; max: number; def: number; step: number; la
   taskbar: { min: 40, max: 96, def: 48, step: 4, label: 'Taskbar' },
   panel: { min: 240, max: 640, def: 300, step: 10, label: 'Tool panel' },
   sidebar: { min: 180, max: 480, def: 260, step: 10, label: 'Chapter sidebar' },
-  reading: { min: 320, max: 1400, def: 680, step: 10, label: 'Reading width' },
+  reading: { min: 320, max: 2400, def: 680, step: 10, label: 'Reading width' },
   music: { min: 260, max: 640, def: 320, step: 10, label: 'Music card' },
 };
 const KEYS = Object.keys(LIM) as Key[];
-const sizes = load<Partial<Record<Key, number>>>(KEY, {});
+const sizes = load<Partial<Record<Key | 'full', number>>>(KEY, {}); // 'full' = 1 means the text fills the screen
 for (const k of KEYS) {
   const v = sizes[k];
   if (typeof v !== 'number' || !(v >= LIM[k].min && v <= LIM[k].max)) delete sizes[k];
@@ -46,6 +46,7 @@ function apply() {
   else html.style.removeProperty('--tb-w');
   if (sizes.reading) { html.style.setProperty('--vn-read', `${sizes.reading}px`); html.setAttribute('data-read', ''); }
   else { html.style.removeProperty('--vn-read'); html.removeAttribute('data-read'); }
+  if (sizes.full) html.setAttribute('data-read-full', ''); else html.removeAttribute('data-read-full');
 }
 
 // ---------- drag handles ----------
@@ -68,7 +69,7 @@ const edgeOf = (get: () => HTMLElement | null, side: 'left' | 'right') => (): Po
 const taskbarPos = (): Pos | null => (taskbarEl()?.dataset.mode === 'collapsed' ? null : edgeOf(taskbarEl, 'left')());
 const readingPos = (): Pos | null => {
   const main = document.querySelector<HTMLElement>('main.chapter-main');
-  if (!main || mobile()) return null;
+  if (!main || mobile() || sizes.full) return null;
   const box = main.querySelector<HTMLElement>('.solutions-body') ?? main;
   const left = box.getBoundingClientRect().left + (parseFloat(getComputedStyle(box).paddingLeft) || 0);
   const probe = main.querySelector<HTMLElement>(PROBE);
@@ -176,11 +177,20 @@ export function sizeControls(host: HTMLElement): void {
     host.append(label);
     rows.push({ k, input, out });
   }
+  const full = check('Full width (text fills the screen)', !!sizes.full, (v) => {
+    if (v) sizes.full = 1; else delete sizes.full;
+    save(KEY, sizes);
+    refresh();
+  });
   host.append(
+    full,
     button('Reset all sizes', () => {
       for (const k of KEYS) delete sizes[k];
+      delete sizes.full;
       save(KEY, sizes);
       refresh();
+      const cb = full.querySelector('input');
+      if (cb) cb.checked = false;
       for (const r of rows) { r.input.value = String(LIM[r.k].def); show(r.k, r.out); }
     }),
     h('p', 'vn-empty', 'You can also drag the thin edge of the taskbar, a panel, the sidebar or the text column. Double-click an edge to reset it. The taskbar, sidebar and reading width show on larger screens.'),

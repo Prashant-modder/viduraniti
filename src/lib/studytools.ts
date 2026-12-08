@@ -25,32 +25,8 @@ const flag = (name: string, on: boolean) => (on ? html.setAttribute(name, '') : 
 
 // ---------- Zen mode (not saved) ----------
 let zenBtn: HTMLButtonElement | null = null;
-let wakeLock: WakeLockSentinel | null = null;
-
-async function setWakeLock(on: boolean) {
-  if (!('wakeLock' in navigator)) return; // Fallback safely if browser doesn't support it
-  try {
-    if (on && !wakeLock) {
-      wakeLock = await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release', () => { wakeLock = null; });
-    } else if (!on && wakeLock) {
-      await wakeLock.release();
-      wakeLock = null;
-    }
-  } catch {}
-}
-
-// Re-acquire the wake lock if the user switches tabs and comes back while Zen mode is still on
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && html.hasAttribute('data-zen')) {
-    setWakeLock(true);
-  }
-});
-
 function zen(on: boolean) {
   flag('data-zen', on);
-  setWakeLock(on);
-
   if (on && !zenBtn) {
     zenBtn = document.createElement('button');
     zenBtn.type = 'button';
@@ -178,7 +154,7 @@ interface Last { path: string; y: number; title: string }
 const loadLast = (): Last | null => { try { return JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch { return null; } };
 
 function trackLastVisited() {
-  if (!location.pathname.startsWith('/solutions/class-')) return;
+  if (!location.pathname.startsWith('/ncert/class-')) return;
   const save = () => {
     try { localStorage.setItem(RKEY, JSON.stringify({ path: location.pathname, y: Math.round(window.scrollY), title: pageTitle })); } catch {}
   };
@@ -214,10 +190,42 @@ const toggleTool = (id: string, label: string, icon: string, scope: Tool['scope'
   },
 });
 
-registerTool(toggleTool('zen', 'Zen mode', ic('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>'), 'solutions', 10, false));
+registerTool(toggleTool('zen', 'Zen mode', ic('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>'), 'reading', 10, false));
 registerTool(toggleTool('hide', 'Hide answers', ic('<path d="M17.9 17.9A10.1 10.1 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><line x1="1" y1="1" x2="23" y2="23"/>'), 'solutions', 20, true));
 registerTool(toggleTool('fullq', 'Show full question', ic('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'), 'solutions', 21, true));
 registerTool(toggleTool('ruler', 'Reading ruler', ic('<rect x="2" y="9" width="20" height="6" rx="1"/><path d="M6 9v3M10 9v2M14 9v3M18 9v2"/>'), 'all', 30, true));
+
+// Contents: jump to a heading (lessons and the Reader).
+registerTool({
+  id: 'contents',
+  label: 'Contents',
+  icon: ic('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'),
+  scope: 'reading',
+  order: 5,
+  panel: (el) => {
+    const heads = [...document.querySelectorAll<HTMLElement>('main.chapter-main h1, main.chapter-main h2, main.chapter-main h3')].filter((x) => x.getClientRects().length > 0);
+    if (!heads.length) {
+      const p = document.createElement('p');
+      p.className = 'vn-empty';
+      p.textContent = 'No headings on this page.';
+      el.appendChild(p);
+      return;
+    }
+    const list = document.createElement('div');
+    list.className = 'vn-toc';
+    for (const x of heads) {
+      const level = Number(x.tagName.slice(1));
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vn-toc-item';
+      b.style.paddingLeft = `${(level - 1) * 12 + 8}px`;
+      b.textContent = (x.textContent || '').trim();
+      b.onclick = () => x.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      list.appendChild(b);
+    }
+    el.appendChild(list);
+  },
+});
 
 registerTool({
   id: 'doubts',

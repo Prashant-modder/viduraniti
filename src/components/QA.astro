@@ -5,7 +5,6 @@ import Match from './qa/Match.astro';
 import Figure from './qa/Figure.astro';
 import Order from './qa/Order.astro';
 import Table from './qa/Table.astro';
-import Crossword from './qa/Crossword.astro';
 import WordBox from './qa/WordBox.astro';
 import { renderInline } from '@/lib/md';
 
@@ -15,84 +14,60 @@ import { renderInline } from '@/lib/md';
   activity                              answer: Markdown "sample answer" (no single right answer)
   blanks                                answer: string[], one entry per numbered blank
   match                                 left[], right[]; answer: string[] of Column 2 letters in Column 1 order
-                                        optional leftLabels[] / rightLabels[] = labels as printed in the book
   order                                 items[]; answer: number[] of item numbers in correct order
-  checklist                             items[]; answer: number[] of 1-based item numbers to tick / mark true
   table                                 columns[], rows[][] (blank cells contain ______); answer: string[][] = the full filled grid
-                                        a cell may be { text, rowspan?, colspan? }; optional answerHead adds an answer-only column
-  crossword                             grid { rows, cols }, given [row, col][], entries [{ n, dir, row, col, answer, clue }]
-                                        (also used for "fill the missing letters" grids); no `answer` needed
-  Any type may also carry `figure` (shown with the question) and `answerFigure` (shown in the answer): { svg | src, alt, caption? }
+  Any type may also carry `figure` (shown with the question) and `answerFigure` (shown in the answer): { svg, alt, caption? }
   If `type` is omitted: options present -> mcq, otherwise short.
 
-  Display: by default the question's printed apparatus is hidden and only the answer shows; the taskbar's "Show full question" tool reveals it.
+  Display: by default the question's printed apparatus (word box, match / order / fill-in table) is hidden and only the
+  answer shows; the taskbar's "Show full question" tool reveals it (CSS in Taskbar.astro).
   Copy: `.answer-text` carries `data-md`, the answer as Markdown (LaTeX kept), used by the copy button.
 */
-interface FigureData { svg?: string; src?: string; alt: string; caption?: string }
-type Cell = string | { text: string; rowspan?: number; colspan?: number };
-interface CwEntry { n: number; dir: 'across' | 'down'; row: number; col: number; answer: string; clue?: string }
+interface FigureData { svg: string; alt: string; caption?: string }
 interface Props {
   label?: string;
-  type?: 'short' | 'long' | 'mcq' | 'fill' | 'rectify' | 'activity' | 'blanks' | 'match' | 'order' | 'table' | 'crossword' | 'checklist';
+  type?: 'short' | 'long' | 'mcq' | 'fill' | 'rectify' | 'activity' | 'blanks' | 'match' | 'order' | 'table';
   question?: string;
   options?: string[];
   wordBox?: string[];
   example?: string;
   left?: string[];
   right?: string[];
-  leftHead?: string;
-  rightHead?: string;
-  leftLabels?: string[];
-  rightLabels?: string[];
   items?: string[];
   columns?: string[];
-  rows?: Cell[][];
-  answerHead?: string;
-  grid?: { rows: number; cols: number };
-  given?: [number, number][];
-  entries?: CwEntry[];
+  rows?: string[][];
   figure?: FigureData;
   answerFigure?: FigureData;
-  answer?: string | string[] | number[] | Cell[][];
+  answer?: string | string[] | number[] | string[][];
 }
 const {
   label, type, question, options = [], wordBox = [], example,
-  left = [], right = [], leftHead, rightHead, leftLabels, rightLabels,
-  items = [], columns = [], rows = [], answerHead,
-  grid, given = [], entries = [],
-  figure, answerFigure, answer,
+  left = [], right = [], items = [], columns = [], rows = [], figure, answerFigure, answer,
 } = Astro.props;
 
 const t = type ?? (options.length ? 'mcq' : 'short');
 const isActivity = t === 'activity';
-const isCrossword = t === 'crossword' && !!grid && entries.length > 0;
-const hasAnswer = isCrossword || (Array.isArray(answer) ? answer.length > 0 : !!answer);
+const hasAnswer = Array.isArray(answer) ? answer.length > 0 : !!answer;
 
 const asStrings = (a: unknown): string[] => (Array.isArray(a) ? a.map(String) : a ? [String(a)] : []);
 const textAnswer = asStrings(answer).filter(Boolean).join('\n\n');
 const listAnswer = asStrings(answer);
 const orderAnswer = Array.isArray(answer) ? (answer as unknown[]).map(Number) : [];
-const checkedSet = new Set(t === 'checklist' && Array.isArray(answer) ? (answer as unknown[]).map(Number) : []);
-const tableAnswer = t === 'table' && Array.isArray(answer) ? (answer as unknown as Cell[][]) : [];
+const tableAnswer = t === 'table' && Array.isArray(answer) ? (answer as unknown as string[][]) : [];
 
 // The answer as Markdown, for the copy button.
-const cellStr = (s: unknown) => {
-  const val = typeof s === 'object' && s !== null && 'text' in s ? (s as any).text : String(s ?? '');
-  return val.replace(/\|/g, '\\|').replace(/\n/g, ' ');
-};
+const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const rightOf = (l: string) => right[String(l).trim().toUpperCase().charCodeAt(0) - 65] ?? '';
-const gridMd = (head: string[], body: (string | { text: string })[][]) =>
+const gridMd = (head: string[], body: string[][]) =>
   [
-    `| ${head.map(cellStr).join(' | ')} |`,
+    `| ${head.map(cell).join(' | ')} |`,
     `| ${head.map(() => '---').join(' | ')} |`,
-    ...body.map((r) => `| ${r.map(cellStr).join(' | ')} |`),
+    ...body.map((r) => `| ${r.map(cell).join(' | ')} |`),
   ].join('\n');
-
 const answerMd = !hasAnswer ? ''
   : t === 'blanks' ? listAnswer.map((a, i) => `${i + 1}. ${a}`).join('\n')
   : t === 'match' ? gridMd(['Column 1', 'Column 2'], left.map((l, i) => [l, `${String(listAnswer[i] ?? '').toUpperCase()}. ${rightOf(listAnswer[i] ?? '')}`]))
   : t === 'order' ? orderAnswer.map((n, i) => `${i + 1}. ${items[n - 1] ?? ''}`).join('\n')
-  : t === 'checklist' ? items.map((item, idx) => `${checkedSet.has(idx + 1) ? '[x]' : '[ ]'} ${idx + 1}. ${item}`).join('\n')
   : t === 'table' ? gridMd(columns, tableAnswer)
   : textAnswer;
 ---
@@ -105,7 +80,7 @@ const answerMd = !hasAnswer ? ''
     </div>
   )}
 
-  {figure && <Figure {...(figure as any)} />}
+  {figure && <Figure svg={figure.svg} alt={figure.alt} caption={figure.caption} />}
 
   <WordBox words={wordBox} />
 
@@ -117,50 +92,26 @@ const answerMd = !hasAnswer ? ''
     <ul class="q-options">{options.map((o: string) => <li set:html={renderInline(o)} />)}</ul>
   )}
 
-  {t === 'match' && (
-    <Match mode="prompt" left={left} right={right} leftHead={leftHead} rightHead={rightHead} leftLabels={leftLabels} rightLabels={rightLabels} />
-  )}
-  {t === 'order' && <Order mode="prompt" items={items} given={given} />}
-  {t === 'checklist' && (
-    <ul class="q-checklist">
-      {items.map((item, idx) => (
-        <li><span class="chk-box" aria-hidden="true">☐</span><span class="chk-num">{idx + 1}.</span> <span set:html={renderInline(item)} /></li>
-      ))}
-    </ul>
-  )}
+  {t === 'match' && <Match mode="prompt" left={left} right={right} />}
+  {t === 'order' && <Order mode="prompt" items={items} />}
   {t === 'table' && <Table mode="prompt" columns={columns} rows={rows} />}
-  {isCrossword && <Crossword mode="prompt" grid={grid!} given={given} entries={entries} />}
 
   <div class="answer-label">{isActivity ? 'Sample answer' : 'Answer'}</div>
   <div class="answer-text" data-md={answerMd}>
     {!hasAnswer ? (
       <p class="pending">Answer coming soon.</p>
-    ) : isCrossword ? (
-      <Crossword mode="answer" grid={grid!} given={given} entries={entries} />
     ) : t === 'blanks' ? (
       <ol class="blank-answers">{listAnswer.map((a) => <li set:html={renderInline(a)} />)}</ol>
     ) : t === 'match' ? (
-      <Match mode="answer" left={left} right={right} answer={listAnswer} leftHead={leftHead} leftLabels={leftLabels} rightLabels={rightLabels} />
+      <Match mode="answer" left={left} right={right} answer={listAnswer} />
     ) : t === 'order' ? (
       <Order mode="answer" items={items} answer={orderAnswer} />
-    ) : t === 'checklist' ? (
-      <ul class="a-checklist">
-        {items.map((item, idx) => {
-          const isChecked = checkedSet.has(idx + 1);
-          return (
-            <li class={isChecked ? 'is-checked' : 'is-unchecked'}>
-              <span class="chk-mark" aria-hidden="true">{isChecked ? '✓' : '✗'}</span>
-              <span class="chk-num">{idx + 1}.</span> <span set:html={renderInline(item)} />
-            </li>
-          );
-        })}
-      </ul>
     ) : t === 'table' ? (
-      <Table mode="answer" columns={columns} rows={rows} answer={tableAnswer} answerHead={answerHead} />
+      <Table mode="answer" columns={columns} rows={rows} answer={tableAnswer} />
     ) : (
       <Prose md={textAnswer} />
     )}
-    {answerFigure && <Figure {...(answerFigure as any)} />}
+    {answerFigure && <Figure svg={answerFigure.svg} alt={answerFigure.alt} caption={answerFigure.caption} />}
   </div>
 
   <div class="answer-actions">
@@ -175,13 +126,6 @@ const answerMd = !hasAnswer ? ''
   .q-text{font-size:17px;font-style:italic;color:var(--ink);margin-bottom:12px;line-height:1.6;padding-left:16px;border-left:3px solid var(--saffron)}
   .q-label{font-family:var(--font-ui);font-style:normal;font-weight:600;color:var(--saffron);margin-right:4px}
   .q-options{list-style:none;margin:0 0 16px 19px;display:flex;flex-direction:column;gap:4px;font-size:16px;color:var(--ink)}
-
-  .q-checklist,.a-checklist{list-style:none;margin:0 0 16px 19px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:16px;max-width:68ch}
-  .chk-box{margin-right:8px;color:var(--ink-muted)}
-  .chk-num{font-family:var(--font-ui);font-weight:600;color:var(--ink-muted);margin-right:4px}
-  .a-checklist .is-checked .chk-mark{color:var(--green);font-weight:700;margin-right:8px}
-  .a-checklist .is-unchecked{color:var(--ink-muted)}
-  .a-checklist .is-unchecked .chk-mark{color:var(--ink-faint);margin-right:8px}
 
   .example{max-width:68ch;margin:0 0 14px 19px;font-size:15px;color:var(--ink-muted)}
   .example b{font-family:var(--font-ui);font-size:13px;color:var(--ink)}

@@ -1,13 +1,13 @@
 // Taskbar settings + tool registry. Client-side only: import it from <script> blocks, never from frontmatter.
 // A feature adds itself to the taskbar with registerTool(); Taskbar.astro only renders what is registered.
 
-export type Scope = 'all' | 'solutions';
+export type Scope = 'all' | 'solutions' | 'reading'; // 'reading' = any page with <main class="chapter-main"> (lessons, Reader)
 
 export interface Tool {
   id: string;
   label: string;
   icon: string;                       // trusted inline <svg> string (stroke="currentColor")
-  scope?: Scope;                      // 'solutions' = shown only on solutions pages. Default 'all'.
+  scope?: Scope;                      // 'solutions' = solutions pages only; 'reading' = lessons and the Reader. Default 'all'.
   order?: number;                     // lower = higher in the rail. Default 50.
   toggle?: boolean;                   // shows a pressed state; onClick receives the new state
   onClick?: (active: boolean) => void;

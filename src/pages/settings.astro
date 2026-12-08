@@ -1,5 +1,32 @@
 ---
-import Settings from '@/components/settings.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const breadcrumb = [{ label: 'Home', href: '/' }, { label: 'Settings' }];
 ---
 
-<Settings />
+<BaseLayout title="Settings" breadcrumb={breadcrumb}>
+  <div class="st-page">
+    <h1 class="vn-title">Settings</h1>
+    <p class="vn-muted">Saved in this browser only. Nothing is sent to ViduraNiti.</p>
+    <div id="st-root"></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import '@/lib/settingsPage';
+</script>
+
+<style is:global>
+  .st-page { margin-top: 52px; padding: 32px 40px 96px; max-width: 760px; font-family: var(--font-ui); }
+  .st-card { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); }
+  .st-card > * + * { margin-top: 12px; }
+  .st-card h2 { font-size: 16px; font-weight: 600; color: var(--ink); }
+  .st-card h3 { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .st-intro { font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+  .st-label { font-size: 12px; color: var(--ink-muted); }
+  .st-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .st-stack { display: flex; flex-direction: column; gap: 12px; }
+  .st-key { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .st-prev { padding: 12px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); font-size: 14px; }
+  @media (max-width: 768px) { .st-page { padding: 24px 16px 96px; } }
+</style>

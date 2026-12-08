@@ -63,6 +63,7 @@
     rail.innerHTML = '';
     for (const t of listTools()) {
       if (t.scope === 'solutions' && !onSolutions()) continue;
+      if (t.scope === 'reading' && !document.querySelector('main.chapter-main')) continue;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tb-btn';
@@ -173,7 +174,8 @@
 <style is:global>
   /* Rail (desktop) */
   .tb { position: fixed; top: 52px; right: 0; bottom: 0; width: var(--tb-w, 48px); z-index: 90; display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; background: var(--bg); border-left: 1px solid var(--border); font-family: var(--font-ui); transition: transform .2s ease; }
-  .tb-rail { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+  .tb-rail { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+  .tb-rail::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .tb-btn { width: calc(var(--tb-w, 48px) - 12px); height: calc(var(--tb-w, 48px) - 12px); display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink-muted); cursor: pointer; font-family: var(--font-ui); transition: background .15s, color .15s, border-color .15s; }
   .tb-btn:hover { background: var(--surface); color: var(--ink); }
   .tb-btn.on { background: var(--saffron-light); color: var(--saffron); border-color: var(--tag-border); }
@@ -239,6 +241,7 @@
   html[data-zen] .chapter-shell { margin-top: 0; }
   html[data-zen] .mode-bar { top: 0; }
   html[data-zen] .solutions-body { max-width: 900px; margin: 0 auto; }
+  html[data-zen] :is(.rd-bar, .rd-paste, .ph-nav, .ph-foot, .ph-related) { display: none !important; }
   @media (min-width: 769px) {
     html[data-zen] .tb { top: 0; }
     html[data-zen] .tb-panel { top: 8px; }
@@ -258,6 +261,9 @@
   .vn-drow a span { color: var(--ink-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vn-drow button { background: none; border: 0; color: var(--ink-faint); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; }
   .vn-drow button:hover { color: var(--ink); background: var(--bg); }
+  .vn-toc { display: flex; flex-direction: column; gap: 2px; }
+  .vn-toc-item { text-align: left; font-family: var(--font-ui); font-size: 13px; line-height: 1.35; padding-top: 6px; padding-bottom: 6px; padding-right: 8px; border: 0; border-radius: 6px; background: none; color: var(--ink); cursor: pointer; }
+  .vn-toc-item:hover { background: var(--bg); }
   .vn-resume { display: block; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--ink); text-decoration: none; font-size: 14px; }
   .vn-resume:hover { border-color: var(--saffron); }
 
@@ -343,7 +349,7 @@
     #vn-print-root .content-header, #vn-print-root .solutions-body { padding-left: 0 !important; padding-right: 0 !important; }
     #vn-print-root .mode-bar, #vn-print-root .chapter-nav, #vn-print-root .ph-nav, #vn-print-root .ph-foot,
     #vn-print-root .ph-related, #vn-print-root .ph-tools, #vn-print-root .answer-actions,
-    #vn-print-root .vn-doubt, #vn-print-root .vn-reveal { display: none !important; }
+    #vn-print-root .vn-doubt, #vn-print-root .vn-reveal, #vn-print-root .rd-bar, #vn-print-root .rd-paste { display: none !important; }
     html[data-hide] #vn-print-root .qa:not(.shown) .answer-text { display: block !important; }
     #vn-print-root a { color: inherit; text-decoration: none; }
     #vn-print-root h2, #vn-print-root h3, #vn-print-root .sec-head { break-after: avoid; }
@@ -352,6 +358,10 @@
 
   /* Resizable sizes (src/lib/resize.ts) */
   html[data-read] :is(.prose, .word-box, .match, .order-prompt, .order-answer, .tbl-wrap, .fig, .example, .blank-answers, .answer-text p, .passage, .reference, .tb-part, .sm, .en-block, .gl-tools, .gl, .bq-tip, .bq-list, .cc, .tl, .ch, .gn, .mp-desc, .mp-group, .mp-soon, .hub, .an-soon) { max-width: min(var(--vn-read), 100%) !important; }
+  /* Full width: by choice (Sizes), or automatically in Zen mode unless a reading width was set */
+  html[data-read-full] :is(.prose, .word-box, .match, .order-prompt, .order-answer, .tbl-wrap, .fig, .example, .blank-answers, .answer-text p, .passage, .reference, .tb-part, .sm, .en-block, .gl-tools, .gl, .bq-tip, .bq-list, .cc, .tl, .ch, .gn, .mp-desc, .mp-group, .mp-soon, .hub, .an-soon),
+  html[data-zen]:not([data-read]) :is(.prose, .word-box, .match, .order-prompt, .order-answer, .tbl-wrap, .fig, .example, .blank-answers, .answer-text p, .passage, .reference, .tb-part, .sm, .en-block, .gl-tools, .gl, .bq-tip, .bq-list, .cc, .tl, .ch, .gn, .mp-desc, .mp-group, .mp-soon, .hub, .an-soon) { max-width: none !important; }
+  html[data-read-full] .rd-main, html[data-zen]:not([data-read]) .rd-main { max-width: none; }
   .vn-grip { position: fixed; z-index: 97; width: 10px; cursor: ew-resize; touch-action: none; background: transparent; }
   .vn-grip[hidden] { display: none; }
   .vn-grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 1px; background: transparent; transition: background .15s; }
