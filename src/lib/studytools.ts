@@ -25,7 +25,60 @@ const flag = (name: string, on: boolean) => (on ? html.setAttribute(name, '') : 
 
 // ---------- Zen mode (not saved) ----------
 let zenBtn: HTMLButtonElement | null = null;
+interface ScreenWakeLock {
+  released: boolean;
+  release(): Promise<void>;
+  addEventListener(type: 'release', listener: () => void): void;
+}
+interface NavigatorWithWakeLock extends Navigator {
+  wakeLock?: {
+    request(type: 'screen'): Promise<ScreenWakeLock>;
+  };
+}
+let screenWakeLock: ScreenWakeLock | null = null;
+let zenActive = false;
+
+async function releaseScreenWakeLock() {
+  if (screenWakeLock && !screenWakeLock.released) {
+    try { await screenWakeLock.release(); } catch {}
+  }
+  screenWakeLock = null;
+}
+
+async function keepScreenAwake(on: boolean) {
+  zenActive = on;
+
+  if (!on) {
+    await releaseScreenWakeLock();
+    return;
+  }
+
+  if (screenWakeLock && !screenWakeLock.released) return;
+
+  const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
+  if (!wakeLock || document.visibilityState !== 'visible') return;
+
+  try {
+    const lock = await wakeLock.request('screen');
+    if (!zenActive) {
+      if (!lock.released) await lock.release();
+      return;
+    }
+    screenWakeLock = lock;
+    lock.addEventListener('release', () => {
+      if (screenWakeLock === lock) screenWakeLock = null;
+      if (zenActive && document.visibilityState === 'visible') keepScreenAwake(true);
+    });
+  } catch {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && zenActive) keepScreenAwake(true);
+});
+window.addEventListener('pagehide', () => releaseScreenWakeLock());
+
 function zen(on: boolean) {
+  keepScreenAwake(on);
   flag('data-zen', on);
   if (on && !zenBtn) {
     zenBtn = document.createElement('button');
