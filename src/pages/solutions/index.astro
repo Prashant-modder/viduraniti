@@ -3,20 +3,20 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const breadcrumb = [
   { label: 'Home', href: '/' },
-  { label: 'NCERT' }
+  { label: 'Solutions', href: '/solutions' }
 ];
 
 // Generates our numerical index list for classes 1 through 10 cleanly
 const classes = Array.from({ length: 10 }, (_, i) => i + 1);
 ---
 
-<BaseLayout title="NCERT" breadcrumb={breadcrumb}>
+<BaseLayout title="Solutions" breadcrumb={breadcrumb}>
   
   <!-- Outer Layout Shield Wrapper -->
   <div class="ncert-dashboard-container">
     
     <div class="header-panel">
-      <h1 class="page-title">NCERT</h1>
+      <h1 class="page-title">Solutions</h1>
       <p class="page-subtitle">Select a class to begin</p>
     </div>
     
