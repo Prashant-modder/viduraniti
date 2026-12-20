@@ -18,14 +18,14 @@ export const person = {
     tagline: "Poet, freedom fighter and the first woman Governor of an Indian state.",
 
     // Put a portrait in this folder and uncomment. Use your own or a properly licensed image, with credit.
-    // image: "portrait.jpg",
-    // imageAlt: "Sarojini Naidu",
-    // imageCredit: "Photo: name of the source, licence",
+    image: "portrait.jpg",
+    imageAlt: "Sarojini Naidu",
+    imageCredit: "Photo: Wikipedia, Public Domain / No copyright restrictions",
 
     facts: [
         { label: "Born", value: "13 February 1879, Hyderabad" },
         { label: "Died", value: "2 March 1949, Lucknow" },
-        { label: "Known as", value: "The Nightingale of India (Bharat Kokila, bulbul-e-hind,and prachya jagatara )" },
+        { label: "Known as", value: "The Nightingale of India (Bharat Kokila, Bulbul-e-Hind and Prachya Jagatara )" },
         { label: "Known for", value: "Poetry, the freedom struggle and women's rights" },
         { label: "Firsts", value: "First Indian woman President of the Indian National Congress (1925). First woman Governor of an Indian state (1947)." },
     ],
