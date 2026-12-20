@@ -1,3 +1,4 @@
+import { clean } from '../lib/clean';
 const modules = import.meta.glob('/src/data/**/index.js', { eager: true }) as Record<string, any>;
 const files = import.meta.glob('/src/data/**/*.js', { eager: true }) as Record<string, any>;
 
@@ -193,6 +194,7 @@ export function resolveBox(box: BoxInput, images: ImageMap = {}): ResolvedBox {
  */
 export function resolveContent<T>(node: T, images: ImageMap): T {
   if (Array.isArray(node)) return node.map((n) => resolveContent(n, images)) as unknown as T;
+  if (typeof node === 'string') return clean(node) as unknown as T;
   if (!node || typeof node !== 'object') return node;
 
   const src = node as Record<string, any>;
@@ -314,7 +316,7 @@ export function solutionKeys(pages: Record<string, any>): string[] {
 
 export function loadBook(cls: string, subject: string, bookSlug: string) {
   const prefix = `/src/data/${cls}/${subject}/${bookSlug}/`;
-  const base = `/ncert/class-${cls}/${subject}/${bookSlug}`;
+  const base = `/solutions/class-${cls}/${subject}/${bookSlug}`;
   const units = new Map<string, Unit>();
   let book: any = null;
 

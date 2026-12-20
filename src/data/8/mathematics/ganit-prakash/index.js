@@ -1,7 +1,1 @@
-// src/data/8/mathematics/ganit-prakash/index.js
-export const book = {
-  title: "Ganit Prakash",
-  class: 8,
-  subject: "Mathematics",
-  structure: "flat"
-};
+export const book = { title: "Ganita Prakash", classNum: 8, parts: 2, chapters: 14 };

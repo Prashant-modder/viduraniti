@@ -1,0 +1,1 @@
+export const meta = { title: "Story", status: "draft", description: "A 2D animated tribute illustrating soldiers guarding snowy peaks, scorching deserts, seas, and skies from A.P.J. Abdul Kalam's poem 'My Dear Soldiers'." };

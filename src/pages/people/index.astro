@@ -1,5 +1,5 @@
 ---
-// /people : everyone, with search and category chips.
+// /solutions/people : everyone, with search and category chips.
 import PeopleLayout from '@/components/people/PeopleLayout.astro';
 import PeopleList from '@/components/people/PeopleList.astro';
 import { loadPeople, CATEGORIES } from '@/lib/people';
@@ -15,14 +15,12 @@ const people = loadPeople().map((e) => ({
 
 const breadcrumb = [
   { label: 'Home', href: '/' },
-  { label: 'NCERT', href: '/ncert' },
   { label: 'People' },
 ];
 ---
 
 <PeopleLayout title="People" breadcrumb={breadcrumb}>
   <div class="pg-head">
-    <p class="vn-eyebrow">NCERT</p>
     <h1 class="vn-title">People</h1>
     <p class="vn-muted">Short bio sketches of freedom fighters, women who shaped history, and other well-known people.</p>
   </div>

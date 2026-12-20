@@ -1,0 +1,1 @@
+export const meta = { title: "Story", status: "draft", description: "A 2D animated biography tracing Bibha Chowdhuri's pioneering journey in physics and her lasting legacy for women in Indian science." };

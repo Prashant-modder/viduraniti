@@ -1,0 +1,57 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Prose from '@/components/Prose.astro';
+
+// Reader: open any Markdown file and read it with every taskbar tool.
+// The page uses <main class="chapter-main"> so read aloud, styles, ruler, export and the rest treat it like a lesson.
+const welcome = `## Reader
+
+Open a Markdown file to read it here with every taskbar tool: read aloud, reading style, ruler, timer, music, contents, zen mode, sizes and PDF export.
+
+- Tap **Open .md file**, or drop a file anywhere on this page.
+- Or tap **Paste text** and paste Markdown.
+- Your last document is kept in this browser until you press **Clear**.
+
+Math works too: $a^2 + b^2 = c^2$.
+
+Pictures load from the web only. Image files saved next to your document will not show.`;
+
+const breadcrumb = [{ label: 'Home', href: '/' }, { label: 'Reader' }];
+---
+
+<BaseLayout title="Reader" breadcrumb={breadcrumb}>
+  <main class="chapter-main rd-main">
+    <div class="rd-bar">
+      <button id="rd-open" class="vn-btn primary" type="button">Open .md file</button>
+      <button id="rd-paste-toggle" class="vn-btn" type="button">Paste text</button>
+      <button id="rd-clear" class="vn-btn" type="button">Clear</button>
+      <span id="rd-name" class="rd-name"></span>
+      <input id="rd-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+    </div>
+    <div id="rd-pastebox" class="rd-paste" hidden>
+      <textarea id="rd-text" class="vn-code" rows="8" placeholder="Paste Markdown here" spellcheck="false"></textarea>
+      <button id="rd-show" class="vn-btn primary" type="button">Show</button>
+    </div>
+    <p id="rd-note" class="vn-empty"></p>
+    <div id="rd-out"><Prose md={welcome} /></div>
+  </main>
+</BaseLayout>
+
+<script>
+  import '@/lib/reader';
+</script>
+
+<style is:global>
+  .rd-main { margin: 52px auto 0; padding: 24px 40px 96px; max-width: max(920px, calc(var(--vn-read, 0px) + 80px)); font-family: var(--font-body); }
+  .rd-main.drop { outline: 2px dashed var(--saffron); outline-offset: -8px; }
+  .rd-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; font-family: var(--font-ui); }
+  .rd-name { font-size: 13px; color: var(--ink-muted); }
+  .rd-paste { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
+  .rd-paste[hidden] { display: none; }
+  .rd-paste textarea { width: 100%; }
+  #rd-out .prose { max-width: 68ch; }
+  #rd-out .prose img { max-width: 100%; height: auto; }
+  #rd-out .prose pre { overflow-x: auto; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 14px; line-height: 1.5; margin: 0 0 14px; }
+  #rd-out .prose pre code { padding: 0; background: none; }
+  @media (max-width: 768px) { .rd-main { padding: 20px 16px 96px; } }
+</style>

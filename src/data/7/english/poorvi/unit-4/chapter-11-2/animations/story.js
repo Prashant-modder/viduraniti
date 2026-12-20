@@ -1,0 +1,1 @@
+export const meta = { title: "Story", status: "draft", description: "A 2D animated visual journey of Edna St. Vincent Millay's poem 'Travel', showing distant train whistles by day and glowing red cinders in the night sky." };

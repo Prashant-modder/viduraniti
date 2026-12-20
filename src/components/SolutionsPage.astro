@@ -145,9 +145,11 @@ const passageHtml = (p: string) => renderMd(p);
 </div>
 
 <script>
+  // Copy button: copies the answer as Markdown (QA.astro puts it in data-md), falling back to the visible text.
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const text = btn.closest('.qa')?.querySelector<HTMLElement>('.answer-text')?.innerText ?? '';
+      const el = btn.closest('.qa')?.querySelector<HTMLElement>('.answer-text');
+      const text = el?.dataset.md || el?.innerText || '';
       await navigator.clipboard.writeText(text);
       btn.textContent = '✓';
       setTimeout(() => (btn.textContent = '⎘'), 1500);

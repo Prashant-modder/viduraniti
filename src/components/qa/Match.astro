@@ -2,7 +2,7 @@
 import { renderInline } from '@/lib/md';
 
 // mode "prompt": shows Column 1 / Column 2 side by side.
-// mode "answer": shows each Column 1 item with its matching Column 2 item.
+// mode "answer": shows each Column 1 item with its matching Column 2 item (the match is answer blue).
 // `answer` is the list of Column 2 letters in Column 1 order, e.g. ["C", "E", "F"].
 interface Props {
   mode: 'prompt' | 'answer';
@@ -39,7 +39,7 @@ const rows = Math.max(left.length, right.length);
       {left.map((l, i) => (
         <tr>
           <td><span class="mk">({ROMAN[i]})</span> <span set:html={renderInline(l)} /></td>
-          <td>
+          <td class="pick">
             <span class="mk">{String(answer[i] ?? '').toUpperCase()}.</span>{' '}
             <span set:html={renderInline(rightOf(answer[i] ?? ''))} />
           </td>
@@ -56,6 +56,7 @@ const rows = Math.max(left.length, right.length);
   .match:not(.answer) th { background: var(--green-light); color: var(--green); }
   .match:not(.answer) td { background: var(--green-light); }
   .mk { color: var(--ink-muted); font-weight: 500; margin-right: 2px; }
-  .answer .mk { color: var(--green); }
+  .answer td.pick { background: var(--ans-light); color: var(--ans); font-weight: 500; }
+  .answer td.pick .mk { color: var(--ans); }
   @media (max-width: 480px) { .match th, .match td { padding: 6px 8px; font-size: 13px; } }
 </style>

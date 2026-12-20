@@ -1,0 +1,103 @@
+---
+import 'katex/dist/katex.min.css';
+import { renderMd, renderInline } from '@/lib/md';
+import Figure from './Figure.astro';
+
+/*
+  Maths boxes. Used by TextbookPage through `part.blocks`. All text takes Markdown + KaTeX.
+    definition  { type, term?, text }
+    theorem     { type, title?, text, proof?: string | string[], figure? }
+    formula     { type, title?, formula (LaTeX, no $), when? }
+    example     { type, problem, steps: string[], answer?, figure? }
+    try         { type, text, hint? }                                   (a question to attempt)
+    table       { type, caption?, columns: string[], rows: string[][] }
+    note        { type, text }
+*/
+interface Props { block: any }
+const { block: b } = Astro.props;
+const md = (s: unknown) => renderMd(Array.isArray(s) ? s.join('\n\n') : String(s ?? ''));
+const inl = (s: unknown) => renderInline(String(s ?? ''));
+const LABEL: Record<string, string> = { definition: 'Definition', theorem: 'Theorem', formula: 'Formula', example: 'Worked example', try: 'Try it', note: 'Note', table: '' };
+---
+
+{b.type === 'table' ? (
+  <div class="mb-table-wrap">
+    <table class="mb-table">
+      {b.caption && <caption set:html={inl(b.caption)} />}
+      <thead><tr>{b.columns.map((c: string) => <th set:html={inl(c)} />)}</tr></thead>
+      <tbody>{b.rows.map((row: string[]) => <tr>{row.map((c) => <td set:html={inl(c)} />)}</tr>)}</tbody>
+    </table>
+  </div>
+) : (
+  <aside class={`mb mb-${b.type}`}>
+    <div class="mb-label">{LABEL[b.type] ?? ''}{(b.term || b.title) ? ` · ${b.term ?? b.title}` : ''}</div>
+
+    {b.type === 'definition' && <div class="mb-body" set:html={md(b.text)} />}
+    {b.type === 'note' && <div class="mb-body" set:html={md(b.text)} />}
+
+    {b.type === 'theorem' && (
+      <>
+        <div class="mb-body" set:html={md(b.text)} />
+        {b.figure?.svg && <Figure svg={b.figure.svg} alt={b.figure.alt} caption={b.figure.caption} />}
+        {b.proof && (
+          <details class="mb-proof">
+            <summary>Proof</summary>
+            <div class="mb-body" set:html={md(b.proof)} />
+          </details>
+        )}
+      </>
+    )}
+
+    {b.type === 'formula' && (
+      <>
+        <div class="mb-formula" set:html={renderMd(`$$${b.formula}$$`)} />
+        {b.when && <div class="mb-when" set:html={inl(b.when)} />}
+      </>
+    )}
+
+    {b.type === 'example' && (
+      <>
+        <div class="mb-body" set:html={md(b.problem)} />
+        {b.figure?.svg && <Figure svg={b.figure.svg} alt={b.figure.alt} caption={b.figure.caption} />}
+        <ol class="mb-steps">{(b.steps ?? []).map((s: string) => <li set:html={inl(s)} />)}</ol>
+        {b.answer && <div class="mb-answer"><b>Answer:</b> <span set:html={inl(b.answer)} /></div>}
+      </>
+    )}
+
+    {b.type === 'try' && (
+      <>
+        <div class="mb-body" set:html={md(b.text)} />
+        {b.hint && (
+          <details class="mb-proof"><summary>Hint</summary><div class="mb-body" set:html={md(b.hint)} /></details>
+        )}
+      </>
+    )}
+  </aside>
+)}
+
+<style>
+  .mb { max-width: 68ch; margin: 18px 0; padding: 12px 16px; border-left: 4px solid var(--saffron); border-radius: 0 8px 8px 0; background: var(--saffron-light); }
+  .mb-theorem, .mb-formula { border-left-color: var(--ans); background: var(--ans-light); }
+  .mb-example { border-left-color: var(--green); background: var(--green-light); }
+  .mb-try, .mb-note { border-left-color: var(--ink-muted); background: var(--surface); }
+  .mb-label { font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: .04em; margin-bottom: 6px; color: var(--tag-text); }
+  .mb-theorem .mb-label, .mb-formula .mb-label { color: var(--ans); }
+  .mb-example .mb-label { color: var(--green); }
+  .mb-try .mb-label, .mb-note .mb-label { color: var(--ink-muted); }
+  .mb-body :global(p) { margin-bottom: 8px; }
+  .mb-body :global(p:last-child) { margin-bottom: 0; }
+  .mb-formula :global(.katex-display) { margin: 4px 0; overflow-x: auto; overflow-y: hidden; }
+  .mb-formula :global(p) { margin: 0; }
+  .mb-when { font-family: var(--font-ui); font-size: 13px; color: var(--ink-muted); }
+  .mb-steps { margin: 8px 0 0 22px; line-height: 1.7; }
+  .mb-steps li { margin-bottom: 4px; }
+  .mb-answer { margin-top: 8px; font-family: var(--font-ui); font-size: 15px; color: var(--green); }
+  .mb-proof { margin-top: 10px; }
+  .mb-proof summary { cursor: pointer; font-family: var(--font-ui); font-size: 13px; font-weight: 600; color: var(--ans); }
+  .mb-proof[open] summary { margin-bottom: 6px; }
+  .mb-table-wrap { max-width: 68ch; margin: 16px 0; overflow-x: auto; }
+  .mb-table { border-collapse: collapse; width: 100%; font-family: var(--font-ui); font-size: 14px; }
+  .mb-table caption { text-align: left; font-size: 13px; color: var(--ink-muted); margin-bottom: 6px; }
+  .mb-table th, .mb-table td { border: 1px solid var(--border); padding: 6px 12px; text-align: left; }
+  .mb-table th { background: var(--surface); }
+</style>

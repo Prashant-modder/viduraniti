@@ -35,7 +35,7 @@ export const sections = [
   },
   {
     roman: "III",
-    instruction: "Do you want to know about sign language? Go to the link given below to learn about the Indian Sign Language: https://ncert.nic.in/pdf/accessibility/ISL_200word_v15.pdf",
+    instruction: "Do you want to know about sign language? Go to the link given below to learn about the Indian Sign Language: https://solutions.nic.in/pdf/accessibility/ISL_200word_v15.pdf",
     items: [
       {
         n: 1, type: "activity",

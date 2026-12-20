@@ -4,6 +4,7 @@
   --bg:#FAFAF8;--surface:#F2F2EF;--surface-2:#E8E8E4;
   --saffron:#E8940A;--saffron-light:#FEF3DC;
   --indigo:#1B1F3B;--green:#1A7F5A;--green-light:#E6F5EF;
+  --ans:#1F5FBF;--ans-light:#E8F0FC;
   --border:#E0E0DA;--mode-tab-active:#fff;
   --tag-text:#7A4A00;--tag-border:#F5D99A;
   --sidebar-w:260px;
@@ -15,6 +16,7 @@
   --bg:#111318;--surface:#1A1C24;--surface-2:#222530;
   --saffron:#F5A623;--saffron-light:#221800;
   --indigo:#0013a2;--green:#2DBF85;--green-light:#081510;
+  --ans:#6EA8FF;--ans-light:#0E1A2E;
   --border:#252835;--mode-tab-active:#2A2C3A;
   --tag-text:var(--saffron);--tag-border:var(--saffron);
 }
