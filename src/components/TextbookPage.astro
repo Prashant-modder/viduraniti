@@ -1,17 +1,21 @@
 ---
 // src/components/TextbookPage.astro
 import Prose from './Prose.astro';
+import Figure from './Figure.astro';
 import { renderInline } from '@/lib/md';
 
 /*
   textbook.js exports: originalUrl?, intro?, cover?, parts[], characters[], themes[]
     cover  { image, alt?, caption? }        shown under the original-chapter link
-    part   { heading, explain, glossary?, image?, imageAlt?, caption? }
+    part   { heading, explain, glossary?, image?, imageAlt?, caption?,
+             figure?: { svg, alt, caption? }, figures?: [{ svg, alt, caption? }] }
+  `figure(s)` are inline SVGs (see src/lib/mathsvg.ts), shown after the explanation.
   Image names ("image.png", "images/river.png") are resolved by resolveContent() in the route.
 */
 interface Props { data: any }
 const { data } = Astro.props;
 const { originalUrl, intro, cover, parts = [], characters = [], themes = [] } = data ?? {};
+const figsOf = (p: any): any[] => [p.figure, ...(p.figures ?? [])].filter((f) => f?.svg);
 ---
 
 {originalUrl && (
@@ -39,6 +43,7 @@ const { originalUrl, intro, cover, parts = [], characters = [], themes = [] } = 
       </figure>
     )}
     {p.explain && <Prose md={p.explain} />}
+    {figsOf(p).map((f) => <Figure svg={f.svg} alt={f.alt} caption={f.caption} />)}
     {p.glossary?.length > 0 && (
       <dl class="tb-gloss">
         {p.glossary.map((g: any) => (

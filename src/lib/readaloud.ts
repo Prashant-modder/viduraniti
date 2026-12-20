@@ -1,6 +1,14 @@
 // Read-aloud repeat. Imported by Taskbar.astro (client only).
 // Reads the visible page text one sentence at a time, or half a sentence when the sentence is long
 // (split at a comma, semicolon, dash or a word like "and" / "which", never mid-phrase and never by word count).
+// NEW: "Words at once" (3, 4, 5 ...) reads exactly that many words per part instead. 0 = the sentence rules above.
+// NEW: "Recalculate" shows how many parts, and how many reads (parts x repeats), the page needs.
+// NEW: "Say punctuation" speaks period, comma, colon, semicolon, question mark, brackets and quotes.
+// NEW: "Announce structure" speaks "Heading two", "Point 3" / "Next point", "Option B", "Row 2, column 3", "Passage",
+//      "Quote", "Caption" and "End of list" at the start of each block, so the screen is not needed.
+// NEW: Move mode (H): J and ; move the highlight part by part with no voice, K speaks just that part, L reads from there,
+//      and tapping or clicking text puts the highlight there.
+// NEW: keyboard keys on one row (default J previous, K repeat, L play/pause, ; next). Ignored while typing in a box.
 // Each part repeats n times (for memorising). Section numerals and Roman numerals are read as words, "Question 1" is a
 // part of its own, and the end of every block (heading, list item, table cell) ends a part.
 // Pauses scale with where the part ends.
@@ -15,7 +23,8 @@ import type { Voice } from '@/lib/eleven';
 type ModeKey = 'smart' | 'sentence' | 'clause';
 interface Cfg {
   repeat: number; voice: string; rate: number; tables: boolean; scroll: boolean; auto: boolean;
-  size: ModeKey; pause: number; allVoices: boolean;
+  size: ModeKey; pause: number; allVoices: boolean; words: number;
+  sayPunct: boolean; sayStruct: boolean; keysOn: boolean; keys: { prev: string; repeat: string; play: string; next: string; move: string };
   engine: 'device' | 'eleven'; elVoice: string; elModel: string; elCustom: string; elAccent: string; elFallback: boolean;
   voiceCmd: boolean; fixes: string;
 }
@@ -23,19 +32,29 @@ interface Cfg {
 // Starter list: adjust or clear it. Respelling is a guess, so test and edit what sounds wrong.
 const STARTER_FIXES = ['Uttar Pradesh = Oottar Pradaysh', 'Pradesh = Pradaysh', 'Rajasthan = Raajasthaan', 'Mahatma = Mahaatma', 'Gandhi = Gaandhee', 'Himachal = Himaachal'].join('\n');
 const CKEY = 'vn-ra';
+const DEFAULT_KEYS: Cfg['keys'] = { prev: 'j', repeat: 'k', play: 'l', next: ';', move: 'h' };
 const cfg = load<Cfg>(CKEY, {
-  repeat: 3, voice: '', rate: 0.85, tables: false, scroll: true, auto: false, size: 'smart', pause: 1, allVoices: false,
+  repeat: 3, voice: '', rate: 0.85, tables: false, scroll: true, auto: false, size: 'smart', pause: 1, allVoices: false, words: 0,
+  sayPunct: false, sayStruct: false, keysOn: true, keys: { ...DEFAULT_KEYS },
   engine: 'device', elVoice: FALLBACK_VOICE.id, elModel: DEFAULT_MODEL, elCustom: '', elAccent: 'all', elFallback: false,
   voiceCmd: true, fixes: STARTER_FIXES,
 });
 if (!['smart', 'sentence', 'clause'].includes(cfg.size)) cfg.size = 'smart';
 if (!(cfg.pause > 0)) cfg.pause = 1;
+if (!(cfg.words >= 0 && cfg.words <= 30)) cfg.words = 0;
+cfg.words = Math.round(cfg.words);
+{
+  const k: any = cfg.keys && typeof cfg.keys === 'object' ? { ...DEFAULT_KEYS, ...cfg.keys } : { ...DEFAULT_KEYS };
+  const names = ['prev', 'repeat', 'play', 'next', 'move'] as const;
+  const ok = names.every((n) => typeof k[n] === 'string' && k[n].length === 1 && k[n] !== ' ') && new Set(names.map((n) => k[n])).size === 5;
+  cfg.keys = ok ? k : { ...DEFAULT_KEYS };
+}
 if (cfg.engine !== 'eleven') cfg.engine = 'device';
 if (!MODELS.some(([id]) => id === cfg.elModel)) cfg.elModel = DEFAULT_MODEL;
 // A sentence longer than this many words is split into halves (smart), or always into clauses (clause).
 const LIMIT: Record<ModeKey, number> = { smart: 14, sentence: Infinity, clause: 8 };
 
-interface Tok { text: string; spoken: string; node: Text | null; start: number; end: number; el: Element; hard: boolean }
+interface Tok { text: string; spoken: string; node: Text | null; start: number; end: number; el: Element; blk: Element; hard: boolean }
 
 const synth: SpeechSynthesis | undefined = 'speechSynthesis' in window ? window.speechSynthesis : undefined;
 const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -115,13 +134,13 @@ function collect(): Tok[] {
           const isRoman = numeral && /^[IVXLCDM]+$/.test(m[0]);
           out.push({
             text: m[0], spoken: isRoman ? `Section ${asWords(romanToInt(m[0]))}` : speakable(m[0]),
-            node: t, start: m.index, end: m.index + m[0].length, el: block, hard: isRoman,
+            node: t, start: m.index, end: m.index + m[0].length, el: block, blk: block, hard: isRoman,
           });
         }
       } else if (c.nodeType === 1) {
         const e = c as Element;
         if (e.matches(SKIP)) return;
-        if (e.classList.contains('katex')) { out.push({ text: 'formula', spoken: 'formula', node: null, start: 0, end: 0, el: e, hard: false }); return; }
+        if (e.classList.contains('katex')) { out.push({ text: 'formula', spoken: 'formula', node: null, start: 0, end: 0, el: e, blk: block, hard: false }); return; }
         walk(e, block);
       }
     });
@@ -168,7 +187,27 @@ const weak = (w: string) => /[,)\]–—”"]$/.test(w);
 let tokens: Tok[] = [];
 let starts: number[] = []; // index of the first token of each part
 
+// A "word" is a token with a letter or digit in it. Lone dashes or symbols ride along with the word before them.
+const isWord = (t: Tok) => /[\p{L}\p{N}]/u.test(t.text);
+
+// Words at once: exactly n words per part. A part never crosses the end of a block (heading, list item, table cell),
+// so the last part of a block can be shorter. Punctuation after the n-th word stays with that part.
+function chunksByWords(n: number): number[] {
+  const out: number[] = [];
+  let open = false;
+  let count = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    if (!open) { out.push(i); open = true; count = 0; }
+    if (isWord(tokens[i])) count++;
+    const last = i === tokens.length - 1 || tokens[i].hard;
+    const nextIsWord = !last && isWord(tokens[i + 1]);
+    if (last || (count >= n && nextIsWord)) open = false;
+  }
+  return out;
+}
+
 function makeChunks(): number[] {
+  if (cfg.words > 0) return chunksByWords(cfg.words);
   const out: number[] = [];
   const limit = LIMIT[cfg.size];
   // Split tokens a..e (one sentence) in halves at the clause boundary nearest the middle, until each part is short enough.
@@ -206,13 +245,85 @@ const chunkOf = (tokIndex: number) => {
   return c;
 };
 
+// ---------- spoken punctuation and structure ----------
+// Punctuation words. A dot, comma or colon between two digits (3.5, 1,000, 10:30) is left alone.
+const PUNCT: [RegExp, string][] = [
+  [/\.{3}|…/g, ' ellipsis '],
+  [/\?/g, ' question mark '],
+  [/!/g, ' exclamation mark '],
+  [/(?<!\d)\.|\.(?!\d)/g, ' period '],
+  [/(?<!\d),|,(?!\d)/g, ' comma '],
+  [/;/g, ' semicolon '],
+  [/(?<!\d):|:(?!\d)/g, ' colon '],
+  [/[(\[{]/g, ' open bracket '],
+  [/[)\]}]/g, ' close bracket '],
+  [/“/g, ' open quote '],
+  [/”/g, ' close quote '],
+  [/"/g, ' quote '],
+];
+function punct(t: Tok): string {
+  if (t.text === '–' || t.text === '—') return 'dash';
+  if (t.text === '/') return 'slash';
+  const k = t.text.toLowerCase();
+  if (SAY[k] !== undefined) return SAY[k].replace(/[,.]$/, ''); // e.g. -> "for example", etc. -> "et cetera"
+  let s = t.spoken;
+  for (const [re, w] of PUNCT) s = s.replace(re, w);
+  return s.trim();
+}
+
+const HEAD = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+function labelFor(blk: Element): string {
+  const tag = blk.tagName;
+  if (/^H[1-6]$/.test(tag)) return `Heading ${HEAD[Number(tag[1])]}`;
+  if (tag === 'LI') {
+    const list = blk.parentElement;
+    const n = (list ? [...list.children].filter((c) => c.tagName === 'LI') : []).indexOf(blk) + 1;
+    if (blk.closest('.q-options')) return `Option ${String.fromCharCode(64 + n)}`;
+    if (list?.tagName === 'OL') return `Point ${n}`;
+    return n === 1 ? 'First point' : 'Next point';
+  }
+  if (tag === 'FIGCAPTION') return 'Caption';
+  if (tag === 'TD' || tag === 'TH') {
+    const tr = blk.closest('tr') as HTMLTableRowElement | null;
+    const col = tr ? [...tr.children].indexOf(blk) + 1 : 0;
+    const row = tr ? tr.rowIndex : 0;
+    if (tag === 'TH' && row === 0) return `Column heading ${col}`;
+    return `Row ${row}, column ${col}`;
+  }
+  return '';
+}
+const boxOf = (el: Element): { key: Element; label: string } | null => {
+  const q = el.closest('.passage');
+  if (q) return { key: q, label: 'Passage' };
+  const b = el.closest('blockquote');
+  return b ? { key: b, label: 'Quote' } : null;
+};
+// What is said before the first part of a block: end of the list just left, a passage or quote, then the block's own label.
+function leadFor(blk: Element, prevBlk: Element | null): string {
+  const out: string[] = [];
+  const pl = prevBlk?.closest('ul,ol') ?? null;
+  const cl = blk.closest('ul,ol');
+  if (pl && pl !== cl && !pl.contains(blk)) out.push('End of list');
+  const b = boxOf(blk);
+  const pb = prevBlk ? boxOf(prevBlk) : null;
+  if (b && b.key !== pb?.key) out.push(b.label);
+  const own = labelFor(blk);
+  if (own) out.push(own);
+  return out.length ? `${out.join('. ')}. ` : '';
+}
+
 // What is spoken for part i (and its last token, which decides the pause).
 function partText(i: number): { text: string; last: Tok } | null {
   if (i < 0 || i >= starts.length) return null;
   const chunk = tokens.slice(starts[i], starts[i + 1] ?? tokens.length);
   if (!chunk.length) return null;
   const last = chunk[chunk.length - 1];
-  let text = chunk.map((t) => t.spoken).filter(Boolean).join(' ');
+  let text = chunk.map((t) => (cfg.sayPunct ? punct(t) : t.spoken)).filter(Boolean).join(' ');
+  if (cfg.sayPunct) text = text.replace(/\s{2,}/g, ' ').trim();
+  if (cfg.sayStruct) {
+    const before = tokens[starts[i] - 1];
+    if (!before || before.blk !== chunk[0].blk) text = leadFor(chunk[0].blk, before?.blk ?? null) + text;
+  }
   if (last.hard && !/[.!?,;:]["')\]”’]*$/.test(text)) text += '.'; // falling tone at the end of a heading or label
   return { text: applyFixes(text), last };
 }
@@ -224,7 +335,7 @@ const rangeOf = (t: Tok) => {
   return r;
 };
 let fallback: Element | null = null;
-function mark(chunk: Tok[]) {
+function mark(chunk: Tok[], scroll: boolean = cfg.scroll) {
   const ranges = chunk.map(rangeOf);
   const reg = (window as any).CSS?.highlights;
   const HL = (window as any).Highlight;
@@ -234,7 +345,7 @@ function mark(chunk: Tok[]) {
     fallback = chunk[0].el;
     fallback.classList.add('vn-reading-block');
   }
-  if (cfg.scroll) {
+  if (scroll) {
     const top = ranges[0].getBoundingClientRect().top;
     const vh = window.innerHeight;
     if (top < 90 || top > vh * 0.65) {
@@ -279,12 +390,15 @@ let rec: any = null;
 let micNote = '';
 let elNote = '';
 let via = ''; // which engine is actually speaking right now
-let ui: { box: HTMLElement; status: HTMLElement; play: HTMLButtonElement; voice: HTMLSelectElement } | null = null;
+let moveMode = false; // silent: the keys move the highlight, nothing is spoken
+let ui: { box: HTMLElement; status: HTMLElement; play: HTMLButtonElement; voice: HTMLSelectElement; move: HTMLButtonElement } | null = null;
 
 function refresh() {
   if (!ui || !ui.box.isConnected) return;
   ui.status.textContent = [status, state === 'speaking' && via ? `Voice: ${via}.` : '', micNote, elNote].filter(Boolean).join(' ');
-  ui.play.textContent = state === 'speaking' || state === 'waiting' ? 'Pause' : 'Play';
+  ui.play.textContent = !moveMode && (state === 'speaking' || state === 'waiting') ? 'Pause' : 'Play';
+  ui.move.textContent = moveMode ? 'Move mode: on (silent)' : 'Move mode: off';
+  ui.move.classList.toggle('primary', moveMode);
 }
 function setState(next: State, text: string) { state = next; status = text; refresh(); }
 
@@ -437,9 +551,10 @@ function speak() {
   const gap = gapFor(last);
   const again = () => {
     if (my !== gen) return;
-    setState('speaking', `Part ${ci + 1} of ${starts.length}. Repeat ${rep + 1} of ${cfg.repeat}.`);
+    setState('speaking', moveMode ? `Part ${ci + 1} of ${starts.length}.` : `Part ${ci + 1} of ${starts.length}. Repeat ${rep + 1} of ${cfg.repeat}.`);
     const finished = () => {
       if (my !== gen) return;
+      if (moveMode) { setState('paused', moveStatus()); return; } // Move mode speaks a part once
       rep++;
       if (rep < cfg.repeat) { setTimeout(again, gap); return; }
       prefetchNext();
@@ -463,6 +578,7 @@ function startChunk(): number {
 }
 function play() {
   if (!synth && cfg.engine === 'device') { setState('idle', 'Speech is not supported in this browser.'); return; }
+  moveMode = false; // Play always reads from the highlighted part
   unlock();
   if (state === 'idle' || state === 'done') {
     tokens = collect();
@@ -480,9 +596,73 @@ function pause() {
   setState('paused', SR && cfg.voiceCmd ? 'Paused. Say "play" to resume.' : 'Paused.');
   listen();
 }
-function next() { if (starts.length) { unlock(); ci = Math.min(ci + 1, starts.length); speak(); } }
-function prev() { if (starts.length) { unlock(); ci = Math.max(0, ci - 1); speak(); } }
-function replay() { if (starts.length) { unlock(); speak(); } }
+function next() { if (moveMode) { moveBy(1); return; } if (starts.length) { unlock(); ci = Math.min(ci + 1, starts.length); speak(); } }
+function prev() { if (moveMode) { moveBy(-1); return; } if (starts.length) { unlock(); ci = Math.max(0, ci - 1); speak(); } }
+function replay() { if (moveMode) { if (starts.length) { unlock(); speak(); } return; } if (starts.length) { unlock(); speak(); } }
+// ---------- Move mode: move the reading point without speaking ----------
+const keyName = (k: string) => k.toUpperCase();
+const moveStatus = () => `Move mode. Part ${ci + 1} of ${starts.length}. ${keyName(cfg.keys.play)} reads from here, ${keyName(cfg.keys.repeat)} says this part once.`;
+function showPoint(scroll: boolean) {
+  if (!starts.length) return;
+  mark(tokens.slice(starts[ci], starts[ci + 1] ?? tokens.length), scroll);
+  setState('paused', moveStatus());
+}
+function moveBy(d: number) {
+  if (!starts.length) return;
+  gen++; synth?.cancel(); stopAudio(); // a part being said stops when the point moves
+  ci = Math.min(starts.length - 1, Math.max(0, ci + d));
+  showPoint(true);
+}
+function setMove(on: boolean) {
+  if (on === moveMode) return;
+  if (on) {
+    if (state === 'idle' || state === 'done' || !starts.length) {
+      const t = collect();
+      if (!t.length) { setState('idle', 'No readable text on this page.'); return; }
+      tokens = t;
+      starts = makeChunks();
+      ci = startChunk();
+    }
+    moveMode = true;
+    gen++; synth?.cancel(); stopAudio(); stopListen();
+    ci = Math.min(Math.max(ci, 0), starts.length - 1);
+    showPoint(true);
+  } else {
+    moveMode = false;
+    gen++; synth?.cancel(); stopAudio();
+    setState('paused', 'Paused here. Press Play to read from this part.');
+    listen();
+  }
+}
+// The token under a click or tap: the exact word when the browser can tell, else the first word of that block.
+function tokenAt(x: number, y: number, target: Element): number {
+  const d: any = document;
+  let node: Node | null = null;
+  let off = 0;
+  if (d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+  else if (d.caretRangeFromPoint) { const r = d.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+  if (node) {
+    let last = -1;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].node !== node) continue;
+      last = i;
+      if (off <= tokens[i].end) return i;
+    }
+    if (last >= 0) return last;
+  }
+  return tokens.findIndex((t) => t.blk === target.closest(SEL) || t.blk.contains(target));
+}
+document.addEventListener('click', (e) => {
+  if (!moveMode || !starts.length) return;
+  const t = e.target as Element | null;
+  if (!t || !t.closest('main.chapter-main') || t.closest('button,a,input,select,textarea,summary')) return;
+  const i = tokenAt(e.clientX, e.clientY, t);
+  if (i < 0) return;
+  gen++; synth?.cancel(); stopAudio();
+  ci = chunkOf(i);
+  showPoint(false); // you are already looking at it, so no scrolling
+});
+
 function stopAll() { gen++; synth?.cancel(); stopAudio(); stopListen(); clearMark(); }
 function rechunk() {
   if (!tokens.length) return;
@@ -490,7 +670,48 @@ function rechunk() {
   starts = makeChunks();
   ci = chunkOf(at);
 }
+
+// Recalculate: how many parts the page has with the current settings, and how many reads that is
+// (parts x repeats). Safe while reading: it only re-splits, and keeps your place.
+function recalc(): string {
+  const idle = state === 'idle' || state === 'done' || !tokens.length;
+  if (idle) {
+    const t = collect();
+    if (!t.length) return 'No readable text on this page.';
+    tokens = t;
+    starts = makeChunks();
+    ci = 0;
+  } else {
+    rechunk();
+  }
+  const parts = starts.length;
+  const reads = parts * cfg.repeat;
+  const how = cfg.words > 0 ? `${cfg.words} word${cfg.words === 1 ? '' : 's'} at once` : 'by sentence';
+  let msg = `${how}: ${parts} part${parts === 1 ? '' : 's'}. With ${cfg.repeat} repeat${cfg.repeat === 1 ? '' : 's'} each, that is ${reads} reads to finish this page.`;
+  if (!idle) {
+    const left = Math.max(0, parts - ci);
+    msg += ` You are on part ${Math.min(ci + 1, parts)}; ${left} part${left === 1 ? '' : 's'} (${left * cfg.repeat} reads) left.`;
+  }
+  return msg;
+}
 window.addEventListener('pagehide', stopAll);
+
+// Keyboard keys (default J previous, K repeat, L play/pause, ; next). Not while typing, not with Ctrl/Alt/Cmd.
+document.addEventListener('keydown', (e) => {
+  if (!cfg.keysOn || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target as HTMLElement | null;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (!document.querySelector('main.chapter-main') || document.querySelector('.vn-studio:not([hidden])')) return;
+  const k = e.key.toLowerCase();
+  const map = cfg.keys;
+  if (k === map.move) setMove(!moveMode);
+  else if (k === map.prev) prev();
+  else if (k === map.repeat) replay();
+  else if (k === map.play) { if (!moveMode && (state === 'speaking' || state === 'waiting')) pause(); else play(); }
+  else if (k === map.next) next();
+  else return;
+  e.preventDefault();
+});
 if (synth) synth.onvoiceschanged = () => ui && fillVoices(ui.voice);
 
 function fillVoices(sel: HTMLSelectElement) {
@@ -524,13 +745,40 @@ registerTool({
     const box = h('div', 'vn-ra');
 
     const st = h('p', 'vn-ra-status');
-    const playBtn = button('Play', () => (state === 'speaking' || state === 'waiting' ? pause() : play()), 'vn-btn primary');
+    const playBtn = button('Play', () => (!moveMode && (state === 'speaking' || state === 'waiting') ? pause() : play()), 'vn-btn primary');
     const ctl = h('div', 'vn-ctl');
     ctl.append(button('Prev', prev), playBtn, button('Repeat', replay), button('Next', next));
+    const moveBtn = button('Move mode: off', () => setMove(!moveMode));
 
     const repIn = h('input');
     repIn.type = 'number'; repIn.min = '1'; repIn.max = '10'; repIn.value = String(cfg.repeat);
-    repIn.onchange = () => { cfg.repeat = Math.min(10, Math.max(1, Math.round(Number(repIn.value)) || 1)); repIn.value = String(cfg.repeat); save(CKEY, cfg); };
+
+    // Words at once + Recalculate
+    const calcOut = h('p', 'vn-empty', 'Press Recalculate to see how many reads this page needs.');
+    repIn.onchange = () => {
+      cfg.repeat = Math.min(10, Math.max(1, Math.round(Number(repIn.value)) || 1));
+      repIn.value = String(cfg.repeat);
+      save(CKEY, cfg);
+      calcOut.textContent = 'Repeats changed. Press Recalculate.';
+    };
+    const wordsIn = h('input');
+    wordsIn.type = 'number'; wordsIn.min = '0'; wordsIn.max = '30'; wordsIn.value = String(cfg.words);
+    wordsIn.placeholder = '0 = by sentence';
+    const mode = options(
+      [['smart', 'Smart: a sentence, or half if long'], ['sentence', 'Whole sentences'], ['clause', 'Short clauses']],
+      cfg.size, (v) => { cfg.size = v as ModeKey; save(CKEY, cfg); rechunk(); calcOut.textContent = 'Changed. Press Recalculate.'; },
+    );
+    const syncWords = () => { mode.disabled = cfg.words > 0; };
+    wordsIn.onchange = () => {
+      cfg.words = Math.min(30, Math.max(0, Math.round(Number(wordsIn.value)) || 0));
+      wordsIn.value = String(cfg.words);
+      save(CKEY, cfg);
+      syncWords();
+      rechunk();
+      calcOut.textContent = 'Changed. Press Recalculate.';
+    };
+    syncWords();
+    const recalcBtn = button('Recalculate', () => { calcOut.textContent = recalc(); refresh(); });
 
     // device voice
     const voice = h('select');
@@ -676,19 +924,57 @@ registerTool({
     fixesBox.onchange = () => { cfg.fixes = fixesBox.value; save(CKEY, cfg); };
 
     const rate = options([['0.6', 'Very slow'], ['0.7', 'Slower'], ['0.85', 'Slow'], ['1', 'Normal'], ['1.15', 'Fast']], String(cfg.rate), (v) => { cfg.rate = Number(v); save(CKEY, cfg); });
-    const mode = options(
-      [['smart', 'Smart: a sentence, or half if long'], ['sentence', 'Whole sentences'], ['clause', 'Short clauses']],
-      cfg.size, (v) => { cfg.size = v as ModeKey; save(CKEY, cfg); rechunk(); },
-    );
     const gap = options([['0.6', 'Short'], ['1', 'Normal'], ['1.6', 'Long']], String(cfg.pause), (v) => { cfg.pause = Number(v); save(CKEY, cfg); });
 
+    // Spoken punctuation, structure and keyboard keys
+    const keyMsg = h('p', 'vn-empty');
+    const upKey = (k: string) => k.toUpperCase();
+    const keyHint = () => `${upKey(cfg.keys.prev)} previous · ${upKey(cfg.keys.repeat)} repeat · ${upKey(cfg.keys.play)} play/pause · ${upKey(cfg.keys.next)} next · ${upKey(cfg.keys.move)} silent move mode. They work when you are not typing in a box.`;
+    keyMsg.textContent = keyHint();
+    const keyBoxes: [keyof Cfg['keys'], HTMLInputElement][] = [];
+    const mkKey = (name: keyof Cfg['keys'], label: string) => {
+      const i = h('input');
+      i.maxLength = 1;
+      i.value = upKey(cfg.keys[name]);
+      i.onchange = () => {
+        const v = i.value.toLowerCase();
+        const used = (Object.keys(cfg.keys) as (keyof Cfg['keys'])[]).some((n) => n !== name && cfg.keys[n] === v);
+        if (v.length !== 1 || v === ' ' || used) { i.value = upKey(cfg.keys[name]); keyMsg.textContent = 'Use one key that no other button uses.'; return; }
+        cfg.keys[name] = v;
+        i.value = upKey(v);
+        save(CKEY, cfg);
+        keyMsg.textContent = keyHint();
+      };
+      keyBoxes.push([name, i]);
+      return field(label, i);
+    };
+    const keyRow1 = h('div', 'vn-two');
+    keyRow1.append(mkKey('prev', 'Previous'), mkKey('repeat', 'Repeat'));
+    const keyRow2 = h('div', 'vn-two');
+    keyRow2.append(mkKey('play', 'Play / pause'), mkKey('next', 'Next'));
+    const keyRow3 = h('div', 'vn-two');
+    keyRow3.append(mkKey('move', 'Move mode'));
+    const resetKeys = button('Reset keys', () => {
+      cfg.keys = { ...DEFAULT_KEYS };
+      save(CKEY, cfg);
+      for (const [n, i] of keyBoxes) i.value = upKey(cfg.keys[n]);
+      keyMsg.textContent = keyHint();
+    });
+
     box.append(
-      st, ctl,
+      st, ctl, moveBtn,
       field('Voice engine', engine),
       deviceBox,
       elBox,
-      field('Read in', mode),
+      field('Words at once (0 = by sentence)', wordsIn),
+      field('Read in (when words at once is 0)', mode),
       field('Repeat each part (times)', repIn),
+      recalcBtn,
+      calcOut,
+      check('Say punctuation (period, comma, colon…)', cfg.sayPunct, (v) => { cfg.sayPunct = v; save(CKEY, cfg); }),
+      check('Announce structure (heading, point, question, row…)', cfg.sayStruct, (v) => { cfg.sayStruct = v; save(CKEY, cfg); }),
+      check('Keyboard keys', cfg.keysOn, (v) => { cfg.keysOn = v; save(CKEY, cfg); }),
+      keyRow1, keyRow2, keyRow3, resetKeys, keyMsg,
       field('Pauses', gap),
       field('Speed', rate),
       check('Auto-scroll with the reading', cfg.scroll, (v) => { cfg.scroll = v; save(CKEY, cfg); }),
@@ -699,7 +985,7 @@ registerTool({
       h('p', 'vn-empty', SR ? 'Voice commands work after the repeats or while paused: "continue", "repeat", "previous", "pause", "play". The mic is off while it is reading. Your browser asks for microphone access the first time.' : 'Voice commands are not supported in this browser. Use the buttons or auto-continue.'),
     );
     el.appendChild(box);
-    ui = { box, status: st, play: playBtn, voice };
+    ui = { box, status: st, play: playBtn, voice, move: moveBtn };
     refresh();
   },
 });

@@ -1,9 +1,24 @@
 ---
+import 'katex/dist/katex.min.css';
 import Prose from './Prose.astro';
+import { renderInline, renderMd } from '@/lib/md';
 
+/*
+  exam-notes.js blocks (every text field takes Markdown + KaTeX):
+    keypoints   { title?, items: string[] }
+    terms       { title?, items: [{ term, meaning }] }
+    formulas    { title?, items: [{ name, formula, when? }] }      (formula = LaTeX, no $ signs)
+    steps       { title?, items: string[] }                         (a method, numbered)
+    vocab       { title?, items: [{ word, meaning, use }] }
+    causeeffect { title?, items: [{ cause, effect }] }
+    grammar     { title?, rule, examples[] }
+    writing     { title?, format?, checklist[] }
+    likely      { title?, items: [{ q, marks?, a }] }
+*/
 interface Props { data: any }
 const { data } = Astro.props;
 const blocks: any[] = data?.blocks ?? [];
+const r = (s: unknown) => renderInline(String(s ?? ''));
 ---
 
 {blocks.map((b) => (
@@ -11,7 +26,29 @@ const blocks: any[] = data?.blocks ?? [];
     {b.type === 'keypoints' && (
       <>
         <h2 class="en-heading">{b.title ?? 'Key points'}</h2>
-        <ul class="en-list">{b.items.map((i: string) => <li>{i}</li>)}</ul>
+        <ul class="en-list">{b.items.map((i: string) => <li set:html={r(i)} />)}</ul>
+      </>
+    )}
+
+    {b.type === 'steps' && (
+      <>
+        <h2 class="en-heading">{b.title ?? 'Method'}</h2>
+        <ol class="en-list">{b.items.map((i: string) => <li set:html={r(i)} />)}</ol>
+      </>
+    )}
+
+    {b.type === 'formulas' && (
+      <>
+        <h2 class="en-heading">{b.title ?? 'Formulas'}</h2>
+        <div class="en-formulas">
+          {b.items.map((f: any) => (
+            <div class="en-formula">
+              <div class="en-fname" set:html={r(f.name)} />
+              <div class="en-fbody" set:html={renderMd(`$$${f.formula}$$`)} />
+              {f.when && <div class="en-fwhen" set:html={r(f.when)} />}
+            </div>
+          ))}
+        </div>
       </>
     )}
 
@@ -23,7 +60,7 @@ const blocks: any[] = data?.blocks ?? [];
             <thead><tr><th>Word</th><th>Meaning</th><th>Example</th></tr></thead>
             <tbody>
               {b.items.map((v: any) => (
-                <tr><td><b>{v.word}</b></td><td>{v.meaning}</td><td>{v.use}</td></tr>
+                <tr><td><b set:html={r(v.word)} /></td><td set:html={r(v.meaning)} /><td set:html={r(v.use)} /></tr>
               ))}
             </tbody>
           </table>
@@ -39,7 +76,7 @@ const blocks: any[] = data?.blocks ?? [];
             <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
             <tbody>
               {b.items.map((t: any) => (
-                <tr><td><b>{t.term}</b></td><td>{t.meaning}</td></tr>
+                <tr><td><b set:html={r(t.term)} /></td><td set:html={r(t.meaning)} /></tr>
               ))}
             </tbody>
           </table>
@@ -55,7 +92,7 @@ const blocks: any[] = data?.blocks ?? [];
             <thead><tr><th>Cause</th><th>Effect</th></tr></thead>
             <tbody>
               {b.items.map((c: any) => (
-                <tr><td>{c.cause}</td><td>{c.effect}</td></tr>
+                <tr><td set:html={r(c.cause)} /><td set:html={r(c.effect)} /></tr>
               ))}
             </tbody>
           </table>
@@ -68,7 +105,7 @@ const blocks: any[] = data?.blocks ?? [];
         <h2 class="en-heading">{b.title ?? 'Grammar'}</h2>
         {b.rule && <Prose md={b.rule} />}
         {b.examples?.length > 0 && (
-          <ul class="en-list en-examples">{b.examples.map((e: string) => <li>{e}</li>)}</ul>
+          <ul class="en-list en-examples">{b.examples.map((e: string) => <li set:html={r(e)} />)}</ul>
         )}
       </>
     )}
@@ -76,7 +113,7 @@ const blocks: any[] = data?.blocks ?? [];
     {b.type === 'writing' && (
       <>
         <h2 class="en-heading">{b.title ?? b.format ?? 'Writing'}</h2>
-        <ul class="en-checks">{b.checklist.map((c: string) => <li>{c}</li>)}</ul>
+        <ul class="en-checks">{b.checklist.map((c: string) => <li set:html={r(c)} />)}</ul>
       </>
     )}
 
@@ -87,7 +124,7 @@ const blocks: any[] = data?.blocks ?? [];
           {b.items.map((q: any) => (
             <details class="en-q">
               <summary>
-                <span>{q.q}</span>
+                <span set:html={r(q.q)} />
                 {q.marks != null && <small>{q.marks} {q.marks === 1 ? 'mark' : 'marks'}</small>}
               </summary>
               <div class="en-a"><Prose md={q.a} /></div>
@@ -115,6 +152,12 @@ const blocks: any[] = data?.blocks ?? [];
   .en-table { border-collapse: collapse; width: 100%; font-family: var(--font-ui); font-size: 14px; }
   .en-table th, .en-table td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
   .en-table th { background: var(--surface); }
+  .en-formulas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .en-formula { padding: 10px 14px; border: 1px solid var(--border); border-left: 3px solid var(--ans); border-radius: 0 8px 8px 0; background: var(--surface); font-family: var(--font-ui); }
+  .en-fname { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+  .en-fbody :global(.katex-display) { margin: 6px 0; overflow-x: auto; overflow-y: hidden; }
+  .en-fbody :global(p) { margin: 0; }
+  .en-fwhen { font-size: 12px; color: var(--ink-muted); }
   .en-qs { display: flex; flex-direction: column; gap: 8px; }
   .en-q { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
   .en-q summary { cursor: pointer; padding: 12px 16px; font-family: var(--font-ui); font-size: 15px; font-weight: 500; color: var(--ink); display: flex; justify-content: space-between; gap: 12px; align-items: baseline; list-style-position: inside; }
