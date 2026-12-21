@@ -18,9 +18,9 @@ export const person = {
     tagline: "Poet, freedom fighter and the first woman Governor of an Indian state.",
 
     // Put a portrait in this folder and uncomment. Use your own or a properly licensed image, with credit.
-    // image: "portrait.jpg",
-    // imageAlt: "Sarojini Naidu",
-    // imageCredit: "Photo: name of the source, licence",
+    image: "portrait.jpg",
+    imageAlt: "Sarojini Naidu",
+    imageCredit: "Photo: Wikipedia, Public Domain / No copyright restrictions",
 
     facts: [
         { label: "Born", value: "13 February 1879, Hyderabad" },
