@@ -1,5 +1,5 @@
 ---
-// /solutions/people/{slug} : one person, one page.
+// /people/{slug} : one person, one page.
 import PeopleLayout from '@/components/people/PeopleLayout.astro';
 import PersonPage from '@/components/people/PersonPage.astro';
 import { loadPeople, neighbours } from '@/lib/people';
@@ -13,7 +13,7 @@ const { prev, next } = neighbours(entry.slug);
 
 const breadcrumb = [
   { label: 'Home', href: '/' },
-  { label: 'People', href: '/solutions/people' },
+  { label: 'People', href: '/people' },
   { label: entry.person.name },
 ];
 ---
