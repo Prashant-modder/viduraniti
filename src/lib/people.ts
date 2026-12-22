@@ -19,6 +19,7 @@ const imageFiles = import.meta.glob('/src/people/**/*.{png,jpg,jpeg,gif,webp,avi
 // all their categories are used by the filter chips on /people.
 export const CATEGORIES: Record<string, string> = {
   'freedom-fighters': 'Freedom Fighters',
+  men: 'Men',
   women: 'Women',
   others: 'Others',
 };

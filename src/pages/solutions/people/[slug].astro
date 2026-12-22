@@ -1,0 +1,29 @@
+---
+import PeopleLayout from '@/components/people/PeopleLayout.astro';
+import PersonPage from '@/components/people/PersonPage.astro';
+import { loadPeople, neighbours } from '@/lib/people';
+
+export function getStaticPaths() {
+  const people = loadPeople();
+  return people.flatMap((entry) => {
+    const paths = [{ params: { slug: entry.slug }, props: { entry } }];
+    if (entry.slug === 'rani-lakshmibai') {
+      paths.push({ params: { slug: 'rani-lakshamibai' }, props: { entry } });
+    }
+    return paths;
+  });
+}
+
+const { entry } = Astro.props as { entry: any };
+const { prev, next } = neighbours(entry.slug);
+
+const breadcrumb = [
+  { label: 'Home', href: '/' },
+  { label: 'People', href: '/people' },
+  { label: entry.person.name },
+];
+---
+
+<PeopleLayout title={entry.person.name} breadcrumb={breadcrumb} activeSlug={entry.slug} sections={entry.sections}>
+  <PersonPage entry={entry} prev={prev} next={next} />
+</PeopleLayout>

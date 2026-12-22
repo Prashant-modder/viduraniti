@@ -6,7 +6,7 @@ export const meta = {
     title: "Subhas Chandra Bose",
     status: "published",
     // The first category decides the sidebar group. All of them are used by the filter chips.
-    categories: ["freedom-fighters"],
+    categories: ["freedom-fighters", "Men"],
     tags: ["Freedom fighter", "INA", "Netaji"],
     order: 1,
 };
