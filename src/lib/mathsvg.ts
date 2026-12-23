@@ -110,3 +110,75 @@ export function numberLine(o: { min: number; max: number; step?: number; marks?:
   for (const m of marks) b += `<circle cx="${X(m.at)}" cy="${y}" r="5" class="fg-accent"/>` + (m.label ? txt(X(m.at), y - 14, m.label, 'fg-accent') : '');
   return wrap(W, 110, b);
 }
+
+/** Right triangle with a square drawn on each side (Pythagoras). Labels show a², b², c² with their areas. */
+export function pythagorasSquares(o: { a: number; b: number }): string {
+  const { a, b } = o, c = Math.hypot(a, b), W = 300, H = 300;
+  const w = a + 2 * b, h = 2 * a + b, k = Math.min(270 / w, 270 / h);
+  const ox = (W - w * k) / 2 + b * k, oy = (H - h * k) / 2 + (a + b) * k; // screen position of the right-angle corner
+  const P = (x: number, y: number) => [ox + x * k, oy - y * k];
+  const sq = (pts: number[][], op: number) => poly(pts.map(([x, y]) => P(x, y)), 'fg-accent', `fill-opacity="${op}"`) + poly(pts.map(([x, y]) => P(x, y)), 'fg-line');
+  let s = sq([[0, 0], [a, 0], [a, -a], [0, -a]], 0.25);
+  s += sq([[0, 0], [0, b], [-b, b], [-b, 0]], 0.4);
+  s += sq([[a, 0], [0, b], [b, a + b], [a + b, a]], 0.55);
+  s += poly([P(0, 0), P(a, 0), P(0, b)], 'fg-bg') + poly([P(0, 0), P(a, 0), P(0, b)], 'fg-line');
+  const m = 10, [rx, ry] = P(0, 0);
+  s += `<path d="M${rx} ${ry - m} H${rx + m} V${ry}" class="fg-line"/>`;
+  const lab = (x: number, y: number, t: string) => { const [px, py] = P(x, y); return txt(px, py + 4, t, 'fg-ink', 'middle', 12); };
+  s += lab(a / 2, -a / 2, `a² = ${r1(a * a)}`) + lab(-b / 2, b / 2, `b² = ${r1(b * b)}`) + lab((a + b) / 2 + 0, (a + b) / 2 + 0, `c² = ${r1(c * c)}`);
+  return wrap(W, H, s);
+}
+
+/** A labelled polygon in unit coordinates (x, y in 0..1, y up). Good for quadrilaterals.
+ *  diagonals: [[i, j]] vertex pairs. ticks: [[i, j]] sides marked equal. right: vertex indexes with a right-angle mark. */
+export function polygon(o: { pts: [number, number, string][]; diagonals?: number[][]; ticks?: number[][]; right?: number[] }): string {
+  const { pts, diagonals = [], ticks = [], right = [] } = o;
+  const W = 300, H = 220, pad = 44, X = (x: number) => pad + x * (W - 2 * pad), Y = (y: number) => H - pad - y * (H - 2 * pad);
+  const S = pts.map(([x, y]) => [X(x), Y(y)]);
+  const cx = S.reduce((t, p) => t + p[0], 0) / S.length, cy = S.reduce((t, p) => t + p[1], 0) / S.length;
+  let s = poly(S, 'fg-accent', 'fill-opacity="0.15"') + poly(S, 'fg-line');
+  for (const [i, j] of diagonals) s += `<line x1="${S[i][0]}" y1="${S[i][1]}" x2="${S[j][0]}" y2="${S[j][1]}" class="fg-line-accent" stroke-dasharray="5 4"/>`;
+  for (const [i, j] of ticks) {
+    const mx = (S[i][0] + S[j][0]) / 2, my = (S[i][1] + S[j][1]) / 2, dx = S[j][0] - S[i][0], dy = S[j][1] - S[i][1], L = Math.hypot(dx, dy) || 1;
+    s += line(mx - (dy / L) * 5, my + (dx / L) * 5, mx + (dy / L) * 5, my - (dx / L) * 5);
+  }
+  for (const v of right) {
+    const p = S[v], a = S[(v + S.length - 1) % S.length], b = S[(v + 1) % S.length], m = 11;
+    const u = (q: number[]) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [((q[0] - p[0]) / d) * m, ((q[1] - p[1]) / d) * m]; };
+    const ua = u(a), ub = u(b);
+    s += `<path d="M${p[0] + ua[0]} ${p[1] + ua[1]} l${ub[0]} ${ub[1]} L${p[0] + ub[0]} ${p[1] + ub[1]}" class="fg-line"/>`;
+  }
+  pts.forEach(([, , name], i) => {
+    const dx = S[i][0] - cx, dy = S[i][1] - cy, d = Math.hypot(dx, dy) || 1;
+    s += txt(S[i][0] + (dx / d) * 16, S[i][1] + (dy / d) * 16 + 4, name, 'fg-ink', 'middle', 14);
+  });
+  return wrap(W, H, s);
+}
+
+/** Coordinate plane with grid, labelled points and lines/graphs.
+ *  series: [{ name?, pts: [[x, y], ...] }] drawn as connected lines with dots. */
+export function coordinatePlane(o: {
+  xmin: number; xmax: number; ymin: number; ymax: number;
+  points?: { x: number; y: number; label?: string }[];
+  series?: { name?: string; pts: number[][] }[];
+  xlabel?: string; ylabel?: string;
+}): string {
+  const { xmin, xmax, ymin, ymax, points = [], series = [], xlabel = '', ylabel = '' } = o;
+  const W = 400, H = 290, L = 44, R = 16, T = 22, B = 42;
+  const X = (x: number) => L + ((x - xmin) / (xmax - xmin)) * (W - L - R), Y = (y: number) => H - B - ((y - ymin) / (ymax - ymin)) * (H - T - B);
+  const nice = (range: number) => { const raw = range / 8, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+  const sx = nice(xmax - xmin), sy = nice(ymax - ymin);
+  let s = '';
+  for (let v = Math.ceil(xmin / sx) * sx; v <= xmax + 1e-9; v += sx) s += `<line x1="${X(v)}" y1="${T}" x2="${X(v)}" y2="${H - B}" class="fg-line" stroke-opacity="0.15"/>` + txt(X(v), H - B + 16, r1(v), 'fg-muted', 'middle', 11);
+  for (let v = Math.ceil(ymin / sy) * sy; v <= ymax + 1e-9; v += sy) s += `<line x1="${L}" y1="${Y(v)}" x2="${W - R}" y2="${Y(v)}" class="fg-line" stroke-opacity="0.15"/>` + txt(L - 6, Y(v) + 4, r1(v), 'fg-muted', 'end', 11);
+  const ax = xmin <= 0 && xmax >= 0 ? X(0) : L, ay = ymin <= 0 && ymax >= 0 ? Y(0) : H - B;
+  s += line(L, ay, W - R, ay) + line(ax, T, ax, H - B);
+  if (xlabel) s += txt((L + W - R) / 2, H - 6, xlabel, 'fg-muted', 'middle', 12);
+  if (ylabel) s += `<text x="12" y="${(T + H - B) / 2}" class="fg-muted" text-anchor="middle" font-size="12" transform="rotate(-90 12 ${(T + H - B) / 2})">${esc(ylabel)}</text>`;
+  series.forEach((sr) => {
+    s += `<polyline points="${sr.pts.map(([x, y]) => `${+X(x).toFixed(1)},${+Y(y).toFixed(1)}`).join(' ')}" class="fg-line-accent" stroke-width="2"/>`;
+    sr.pts.forEach(([x, y]) => (s += `<circle cx="${X(x)}" cy="${Y(y)}" r="3.5" class="fg-accent"/>`));
+  });
+  points.forEach((p) => (s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" class="fg-accent"/>` + (p.label ? txt(X(p.x) + 8, Y(p.y) - 8, p.label, 'fg-ink', 'start', 12) : '')));
+  return wrap(W, H, s);
+}

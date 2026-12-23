@@ -1,0 +1,35 @@
+Claude prompt:
+Lets do mathematics
+
+Heres the check list i think mathematics need more than our classic english text and image set pixel image no vector
+
+1. Equation box
+2. SVG's(with text)
+3. New system to number question(lets discuss that)
+4. Image i think we have that
+5. Table(and define where we need svg and where table)(All function tables like combine cells too)
+6. More than figure it outs
+7. Box less formulae
+8. SVG's over table and everything even texts and images
+9. Text in box
+10. 3d visualisation like only a render not actuall 3d shapes in there
+
+
+More than figure it outs:
+
+1. Examples lets discuss
+2. Little stories our books gives us
+3. A pinch of history
+
+
+Questions:
+
+1. Do we make graphs a separate element or just svg??
+
+
+Extra ideas:
+
+1. We need To make our modes more prominent like introduce there are sevral ways mathematician write their answers yknow I use a wayy different method than my teachers and my class mates too we will discuss abt that
+2. Do we make new svg vector type like in which ai have custom tools instead of drawing everything by hand(by code)??
+3. Actuall previews for concepts like 3d and 2d atrifact to make student understand the concept better in a seaparate file the file is made only if needed!!
+4. Can we do anything with grids bcz lots of chapter are dependednt on it
